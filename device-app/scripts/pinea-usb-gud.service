@@ -1,0 +1,14 @@
+[Unit]
+Description=Pinea Native USB Display + HID Gadget (GUD/PNIB)
+After=usb-gadget.service usb.service
+Wants=usb-gadget.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PINEA_GUD_PROTOCOL=auto
+ExecStart=/bin/bash /maixapp/apps/pinea_agent/scripts/usb-gud-kvm.sh start
+ExecStop=/bin/bash /maixapp/apps/pinea_agent/scripts/usb-gud-kvm.sh stop
+
+[Install]
+WantedBy=multi-user.target

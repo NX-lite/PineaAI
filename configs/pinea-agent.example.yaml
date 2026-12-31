@@ -1,0 +1,80 @@
+llm:
+  # Supported providers:
+  # - openai: OpenAI-compatible API (base_url + api_key)
+  # - gemini_api: Google AI Studio OpenAI-compatible endpoint (default base_url + gemini-2.5-flash)
+  # - chatgpt_plan: Local Codex CLI (base_url: "") or plan-bridge OpenAI proxy (base_url set)
+  # - gemini_plan: Local Gemini CLI (base_url: "") or plan-bridge OpenAI proxy (base_url set)
+  # - claude_plan: Local Claude Code CLI (base_url: "") or plan-bridge OpenAI proxy (base_url set)
+  # - opencode: OpenCode Server HTTP/SSE aggregator (requires base_url)
+  provider: "openai"
+  base_url: "https://api.openai.com/v1"
+  api_key: "${OPENAI_API_KEY}"
+  model: "gpt-4o-mini"
+  cli_path: ""
+  opencode_provider: ""
+  max_context_messages: 24
+  temperature: 0.2
+  timeout_seconds: 60
+
+voice:
+  # Supported ASR providers: sensevoice_npu | openai
+  asr_provider: "sensevoice_npu"
+  # Supported TTS providers: melotts_npu | openbmb_voxcpm | openai
+  tts_provider: "melotts_npu"
+  # Trigger mode: ptt | vad
+  trigger: "ptt"
+  echo_tail_ms: 250
+  asr_base_url: "https://api.openai.com/v1"
+  asr_api_key: "${OPENAI_API_KEY}"
+  asr_model: "whisper-1"
+  tts_base_url: "https://api.openai.com/v1"
+  tts_api_key: "${OPENAI_API_KEY}"
+  tts_model: "tts-1"
+  tts_voice: "alloy"
+
+video:
+  # Supported sources: auto | gud | usb_display | uvc | adb | builtin_cam
+  preferred_source: "auto"
+  width: 1280
+  height: 720
+  jpeg_quality: 80
+  gud_url: "http://127.0.0.1:4097"
+  usb_display_port: 8081
+  usb_display_timeout_s: 5.0
+
+hid:
+  # Supported backends: auto | hurra_uart | usb_gadget | bt_hid | adb
+  preferred_backend: "auto"
+  serial_ports:
+    - "/dev/ttyUSB0"
+    - "/dev/ttyACM0"
+  watchdog_ms: 1500
+
+safety:
+  estop_default: false
+  confirm_high_risk: true
+  permission_timeout_seconds: 60
+  blocked_bash_patterns:
+    - '(?:^|[;&|(\s])(?:/bin/|/usr/bin/)?rm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*f[a-zA-Z]*|-[a-zA-Z]*f[a-zA-Z]*[rR][a-zA-Z]*)\s+(?:-[a-zA-Z-]+\s+)*/\*?(?:\s|$|[;|&)])'
+    - '(?:^|[;&|(\s])(?:/bin/|/usr/bin/)?rm\s+(?:-[rRfF]+\s+|--recursive\s+|--force\s+|--no-preserve-root\s+){2,}/\*?(?:\s|$|[;|&)])'
+    - '\bmkfs(?:\.[a-z0-9]+)?\b'
+    - '\bdd\s+if='
+    - ':\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:'
+    - '\bshutdown\b'
+    - '\breboot\b'
+    - '\bpoweroff\b'
+    - '\bchmod\s+(?:-[a-zA-Z]*R[a-zA-Z]*|--recursive)\s+0?777\s+/(?:\*|\s|$|[;|&)])'
+
+core:
+  listen: "127.0.0.1:4096"
+  data_dir: "./data"
+  workspace_dir: "."
+  hw_url: "http://127.0.0.1:8080"
+  max_iterations: 12
+  mcp_servers: []
+  # Example external MCP server:
+  # - name: "docs"
+  #   url: "http://127.0.0.1:9000/mcp"
+  #   enabled: true
+  #   headers:
+  #     Authorization: "Bearer ${MCP_TOKEN}"

@@ -1,0 +1,39 @@
+# Build artifacts & dependencies
+freehand-rs/target/
+dist/
+core-go/dist/
+host-bridge/windows/idd-usb-driver/x64/
+**/x64/
+**/obj/
+*.pdb
+*.ilk
+*.tlog
+*.obj
+*.exp
+*.lib
+*.cer
+*.cat
+*.lastbuildstate
+*.recipe
+
+# Large video assets & submission staging packages
+video-assets/
+submission/
+
+# Runtime state, test coverage & caches
+data/
+.nyc_output/
+__pycache__/
+*.py[cod]
+*.pyc
+.pytest_cache/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Local secrets & environment configs (keep configs/*.example.* and device-app/app.yaml)
+.env
+.env.*
+*.local.yaml
+configs/pinea-agent.yaml

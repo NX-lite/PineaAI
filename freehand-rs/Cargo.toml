@@ -1,0 +1,33 @@
+[package]
+name = "pinea-freehand-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Lightweight FreeHand agent runtime with ACP stdio, session-scoped Streamable HTTP MCP proxy, and lifecycle hooks"
+
+[[bin]]
+name = "freehand"
+path = "src/main.rs"
+
+[[bin]]
+name = "pinea-freehand"
+path = "src/bin/pinea-freehand.rs"
+
+[dependencies]
+base64 = "0.22"
+futures-util = "0.3"
+hex = "0.4"
+libc = "0.2"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util", "io-std", "net", "process", "sync", "time", "signal"] }
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

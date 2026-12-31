@@ -1,0 +1,15 @@
+id: pinea_agent
+name: PineaAI
+name[zh]: 松果AI远控
+version: 0.1.0
+icon: icon.png
+author: pinea-agent
+desc: Remote KVM controller and AI assistant for PineaCAM (Architecture B)
+desc[zh]: 面向 MaixCAM2 的远程 KVM 控制与 AI 助手终端
+files:
+  - app.yaml
+  - icon.png
+  - main.py
+  - pinea_hw
+  - scripts
+  - pinea-gud

@@ -1,0 +1,83 @@
+;
+; PineaUsbIdd.inf - PineaCAM Native USB Bulk Indirect Display Driver (UMDF 2.0 + IddCx)
+; Matches ONLY composite interface MI_03 (ffs.gud vendor display interface).
+; Strictly NEVER binds HID interfaces (MI_00..MI_02) or creates any virtual NIC.
+;
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = Display
+ClassGuid   = {4d36e968-e325-11ce-bfc1-08002be10318}
+ClassVer    = 2.0
+Provider    = %ManufacturerName%
+DriverVer   = 12/27/2026,0.1.7.0
+CatalogFile = PineaUsbIdd.cat
+PnpLockdown = 1
+
+[Manufacturer]
+%ManufacturerName% = PineaModels,NTamd64,NTarm64
+
+; Match ONLY USB\VID_1D50&PID_614D&MI_03 (composite interface 3 = ffs.gud Bulk Display)
+[PineaModels.NTamd64]
+%DeviceName% = PineaUsbIdd_Install, USB\VID_1D50&PID_614D&MI_03
+
+[PineaModels.NTarm64]
+%DeviceName% = PineaUsbIdd_Install, USB\VID_1D50&PID_614D&MI_03
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+PineaUsbIdd.dll = 1
+
+[DestinationDirs]
+UMDriverCopy = 12,UMDF ; %SystemRoot%\System32\drivers\UMDF
+
+[PineaUsbIdd_Install.NT]
+Include   = WINUSB.inf, WUDFRD.inf
+Needs     = WINUSB_LowerFilter.NT, WUDFRD.NT
+CopyFiles = UMDriverCopy
+
+[PineaUsbIdd_Install.NT.HW]
+Include = WINUSB.inf, WUDFRD.inf
+Needs   = WINUSB_LowerFilter.NT.HW, WUDFRD.NT.HW
+AddReg  = PineaUsbIdd_HW_AddReg
+
+[PineaUsbIdd_HW_AddReg]
+HKR,,"UpperFilters",%REG_MULTI_SZ%,"IndirectKmd"
+HKR,"WUDF","DeviceGroupId",%REG_SZ%,"PineaUsbIddGroup"
+HKR,,"DeviceInterfaceGUIDs",%REG_MULTI_SZ%,"{7C8B9F2E-6A4D-4B5E-9A11-3F5D2B1E8C03}"
+HKR,,"DeviceIdleEnabled",%REG_DWORD%,0
+
+[PineaUsbIdd_Install.NT.Filters]
+Include = WINUSB.inf
+Needs   = WINUSB_LowerFilter.NT.Filters
+
+[PineaUsbIdd_Install.NT.Services]
+Include = WINUSB.inf, WUDFRD.inf
+Needs   = WINUSB_LowerFilter.NT.Services, WUDFRD.NT.Services
+
+[PineaUsbIdd_Install.NT.Wdf]
+UmdfService                = PineaUsbIdd,PineaUsbIdd_UmdfInstall
+UmdfServiceOrder           = PineaUsbIdd
+UmdfKernelModeClientPolicy = AllowKernelModeClients
+UmdfFileObjectPolicy       = AllowNullAndUnknownFileObjects
+UmdfHostProcessSharing     = ProcessSharingDisabled
+UmdfDispatcher             = WinUsb
+
+[PineaUsbIdd_UmdfInstall]
+UmdfLibraryVersion = 2.25.0
+ServiceBinary      = %12%\UMDF\PineaUsbIdd.dll
+UmdfExtensions     = IddCx0102
+
+[UMDriverCopy]
+PineaUsbIdd.dll
+
+[Strings]
+ManufacturerName = "PineaCAM"
+DeviceName       = "PineaCAM Native USB Display (Bulk IDD)"
+DiskName         = "PineaCAM USB Display Driver Installation Media"
+
+REG_SZ       = 0x00000000
+REG_MULTI_SZ = 0x00010000
+REG_DWORD    = 0x00010001

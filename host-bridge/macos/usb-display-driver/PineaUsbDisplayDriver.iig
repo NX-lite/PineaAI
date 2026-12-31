@@ -1,0 +1,75 @@
+#ifndef PineaUsbDisplayDriver_iig
+#define PineaUsbDisplayDriver_iig
+
+#include <Availability.h>
+#include <DriverKit/IOService.iig>
+#include <DriverKit/IOUserClient.iig>
+#include <DriverKit/IOMemoryDescriptor.iig>
+#include <USBDriverKit/IOUSBHostInterface.iig>
+#include <USBDriverKit/IOUSBHostPipe.iig>
+
+class PineaUsbDisplayDriver : public IOService
+{
+public:
+    virtual bool init() override;
+    virtual kern_return_t Start(IOService * provider) override;
+    virtual kern_return_t Stop(IOService * provider) override;
+    virtual void free() override;
+
+    virtual kern_return_t NewUserClient(
+        uint32_t type,
+        IOUserClient ** userClient
+    ) override;
+
+    // Called by user-client to configure virtual display resolution/format on EP0.
+    kern_return_t SetDisplayMode(
+        uint16_t width,
+        uint16_t height,
+        uint16_t refreshHz,
+        uint16_t formatFlags
+    ) LOCALONLY;
+
+    // Called by user-client to submit a BGRA8888 dirty rect or full-baseline frame
+    // to the USB Bulk OUT pipe using the PNIB wire protocol.
+    kern_return_t SubmitVirtualDisplayRect(
+        uint16_t x,
+        uint16_t y,
+        uint16_t w,
+        uint16_t h,
+        uint16_t displayW,
+        uint16_t displayH,
+        bool fullBaseline,
+        const uint8_t * bgraPixels,
+        uint32_t bgraByteLength,
+        uint32_t rowStride
+    ) LOCALONLY;
+
+    kern_return_t ResyncEndpoint() LOCALONLY;
+
+protected:
+    virtual void CompleteBulkOut(
+        OSAction * action,
+        IOReturn status,
+        uint32_t actualByteCount,
+        uint64_t completionTimestamp
+    ) TYPE(IOUSBHostPipe::CompleteAsyncIO);
+};
+
+class PineaUsbDisplayUserClient : public IOUserClient
+{
+public:
+    virtual bool init() override;
+    virtual kern_return_t Start(IOService * provider) override;
+    virtual kern_return_t Stop(IOService * provider) override;
+    virtual void free() override;
+
+    virtual kern_return_t ExternalMethod(
+        uint64_t selector,
+        IOUserClientMethodArguments * arguments,
+        const IOUserClientMethodDispatch * dispatch,
+        OSObject * target,
+        void * reference
+    ) override;
+};
+
+#endif /* PineaUsbDisplayDriver_iig */

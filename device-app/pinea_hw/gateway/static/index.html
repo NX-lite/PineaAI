@@ -1,0 +1,2993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PineaCAM Web Companion</title>
+  <style>
+    :root {
+      --bg: #0f141c;
+      --card: #171f2b;
+      --subcard: #121822;
+      --border: #263244;
+      --text: #e6edf5;
+      --muted: #8fa0b5;
+      --accent: #2ecc71;
+      --accent-dark: #25a55b;
+      --blue: #4da3ff;
+      --danger: #e74c3c;
+      --warn: #f39c12;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 1.05rem; font-weight: 600; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #202b3b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+    .badge.ok { color: var(--accent); border-color: rgba(46, 204, 113, 0.45); }
+    .badge.bad { color: var(--danger); border-color: rgba(231, 76, 60, 0.45); }
+    .badge.warn { color: var(--warn); border-color: rgba(243, 156, 18, 0.45); }
+    .badge.info { color: var(--blue); border-color: rgba(77, 163, 255, 0.45); }
+    .btn {
+      border: 1px solid var(--border);
+      background: #202b3b;
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #29374b; }
+    .btn:disabled, .btn.disabled { opacity: 0.45; pointer-events: none; }
+    .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+    .btn-primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent); color: #0a140e; }
+    .btn-danger { background: #4a1c1a; border-color: rgba(231, 76, 60, 0.6); color: #ffd9d5; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-estop { background: var(--danger); border-color: #ff6b5b; color: #fff; font-weight: 600; }
+    .btn-estop.active { background: #8c1d13; box-shadow: 0 0 0 2px rgba(231, 76, 60, 0.5); }
+    main {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel:focus { outline: 2px solid rgba(46, 204, 113, 0.5); }
+    .panel h2 { margin: 0; font-size: 0.98rem; color: var(--muted); font-weight: 600; }
+    .panel h3 { margin: 0; font-size: 0.9rem; color: var(--text); font-weight: 600; }
+    .preview-wrap {
+      position: relative;
+      background: #0a0d12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 460px;
+      object-fit: contain;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+    select, input, textarea {
+      width: 100%;
+      background: #0f141c;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    input[type="checkbox"] { width: auto; }
+    textarea { resize: vertical; min-height: 76px; }
+    .chat-log {
+      background: #0f141c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+    .msg {
+      padding: 8px 10px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user { background: #1e2d40; align-self: flex-end; max-width: 90%; }
+    .msg.assistant { background: #192433; border-left: 3px solid var(--accent); }
+    .msg.tool { background: #1a1f28; color: var(--muted); font-size: 0.82rem; }
+    .msg.tool details { margin: 0; }
+    .msg.tool summary { cursor: pointer; list-style: none; color: var(--muted); font-size: 0.8rem; }
+    .msg.tool summary::-webkit-details-marker { display: none; }
+    .msg.tool pre { margin: 6px 0 0; font-size: 0.76rem; color: var(--muted); white-space: pre-wrap; overflow-x: auto; }
+    .msg.perm { background: #2d2212; border: 1px solid var(--warn); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .row > input { flex: 1; min-width: 160px; }
+    .perm-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .wait-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #142233;
+      border: 1px solid rgba(46, 204, 113, 0.35);
+      font-size: 0.86rem;
+    }
+    .wait-banner[hidden] { display: none; }
+    .wait-banner code, .mono-code {
+      background: #0b1118;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      color: var(--accent);
+      font-size: 0.84rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      user-select: all;
+    }
+    .panel-wide { grid-column: 1 / -1; }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .muted-note { font-size: 0.8rem; color: var(--muted); }
+    .sub-box {
+      background: var(--subcard);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .brand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .brand-card {
+      background: #101620;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .brand-card:hover { border-color: #3a4c66; background: #141c29; }
+    .brand-card.active {
+      border-color: var(--accent);
+      background: #13211b;
+      box-shadow: 0 0 0 1px rgba(46, 204, 113, 0.35);
+    }
+    .brand-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .brand-name { font-weight: 600; font-size: 0.92rem; color: var(--text); }
+    .brand-desc { font-size: 0.78rem; color: var(--muted); }
+    .seg-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #0b1017;
+    }
+    .seg-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .seg-toggle button.active {
+      background: var(--accent-dark);
+      color: #fff;
+      font-weight: 600;
+    }
+    .auth-code-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #0b1017;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+    .user-code-big {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      user-select: all;
+    }
+    .auth-grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 960px) {
+      .auth-grid-2 { grid-template-columns: 1fr; }
+    }
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .acct-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .acct-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      background: #0e131b;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+    .acct-item.active { border-color: rgba(46, 204, 113, 0.6); background: #122019; }
+    .acct-meta { display: flex; flex-direction: column; gap: 3px; min-width: 180px; }
+    .acct-model-select {
+      width: auto;
+      min-width: 150px;
+      max-width: 220px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+    .net-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .net-table th, .net-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .net-table th { color: var(--muted); font-weight: 600; }
+    .notice-box {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #1d1a10;
+      border: 1px solid rgba(243, 156, 18, 0.45);
+      font-size: 0.8rem;
+      color: #f6d58e;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">PineaCAM Web Companion</div>
+    <div class="badges">
+      <span id="badge-core" class="badge">Core: --</span>
+      <span id="badge-backend" class="badge">引擎: --</span>
+      <span id="badge-gud" class="badge">原生USB屏: --</span>
+      <span id="badge-epoch" class="badge">Epoch: 0</span>
+      <span id="badge-baseline" class="badge">基线: --</span>
+      <span id="badge-hid" class="badge">HID: --</span>
+      <span id="badge-mem" class="badge">RAM: --</span>
+      <span id="badge-dim" class="badge">Video: --</span>
+      <button id="btn-estop" class="btn btn-estop" type="button">E-STOP</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>实时画面与硬件控制</h2>
+      <div class="preview-wrap">
+        <img id="video-img" src="/api/v1/video/stream" alt="Live Video Preview" />
+      </div>
+      <div id="native-usb-banner" class="wait-banner" hidden>
+        <div>
+          <strong>等待原生 USB 虚拟屏 / 有线读屏接入</strong>
+          <div id="native-usb-detail" class="muted-note" style="margin-top: 4px;">
+            支持协议: Windows IDD Bulk / macOS USB DriverKit / Linux GUD / Android 有线 USB (ADB)
+          </div>
+        </div>
+        <span id="native-usb-state" class="badge warn">等待连接</span>
+      </div>
+      <div id="usb-display-bar" class="row" style="gap: 6px;">
+        <button id="btn-topo-clone" class="btn" type="button">同屏 (Clone)</button>
+        <button id="btn-topo-extend" class="btn" type="button">虚拟副屏 (Extend)</button>
+        <button id="btn-topo-internal" class="btn" type="button">仅主机 (Internal)</button>
+        <select id="sel-display-preset" aria-label="USB分辨率与刷新率">
+          <option value="1920x1080@60">1920x1080@60Hz</option>
+          <option value="1920x1080@30">1920x1080@30Hz</option>
+          <option value="1280x720@60">1280x720@60Hz</option>
+          <option value="1280x720@30">1280x720@30Hz</option>
+        </select>
+        <span id="badge-usb-topo" class="badge">拓扑: clone | seq 0</span>
+      </div>
+      <div class="controls">
+        <label>
+          视频源
+          <select id="sel-video"></select>
+        </label>
+        <label>
+          HID 后端
+          <select id="sel-hid"></select>
+        </label>
+      </div>
+      <div class="row">
+        <input id="speak-input" type="text" placeholder="输入远程语音播报内容..." />
+        <button id="btn-speak" class="btn" type="button">语音播报</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>对话输入与实时输出 (中文 / 长文本)</h2>
+      <div id="chat-log" class="chat-log"></div>
+      <textarea id="chat-input" placeholder="输入指令或中文长文本，按 Ctrl+Enter 发送..."></textarea>
+      <div class="row" style="justify-content: space-between;">
+        <span id="session-label" class="badge">会话: 自动</span>
+        <div class="row">
+          <button id="btn-clear" class="btn" type="button">清空记录</button>
+          <button id="btn-send" class="btn btn-primary" type="button">发送指令</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="auth" class="panel panel-wide" tabindex="-1">
+      <div class="panel-head">
+        <div>
+          <h2>松果本机多账号与订阅路由中心</h2>
+          <div class="muted-note">模型 / 订阅 Plan 接入与本机 CLI / API 多账号统一管理</div>
+        </div>
+        <div class="row">
+          <span id="provider-status-badge" class="badge">未就绪</span>
+          <span id="provider-reason" class="muted-note">正在读取模型状态...</span>
+        </div>
+      </div>
+
+      <div id="brand-grid" class="brand-grid"></div>
+
+      <div id="brand-detail-bar" class="sub-box">
+        <div class="panel-head">
+          <div class="row">
+            <h3 id="selected-brand-title">Codex</h3>
+            <span id="selected-brand-badge" class="badge info">路由</span>
+            <span id="selected-brand-note" class="muted-note"></span>
+          </div>
+          <div class="row">
+            <button id="btn-start-auth" class="btn btn-primary" type="button">发起登录 / 授权</button>
+            <button id="btn-fill-brand-route" class="btn" type="button">填入路由编辑器</button>
+          </div>
+        </div>
+
+        <div id="brand-extra-controls" class="provider-grid"></div>
+        <div id="hermes-renewal-note" class="notice-box" hidden>
+          Google AI Ultra OAuth 凭证有效期约为 7 天，过期前需在本机重新登录续签；凭证使用本机 DPoP 设备绑定，不可跨设备复制共享。本机 hermes 单轮模式峰值内存控制在 150 MiB 以内；如需长会话与定时后台能力可切换至远程 Hermes Gateway。
+        </div>
+      </div>
+
+      <div id="auth-session-box" class="sub-box">
+        <div class="panel-head">
+          <div class="row">
+            <h3>实时认证会话</h3>
+            <span id="auth-session-state" class="badge">idle</span>
+            <span id="auth-session-countdown" class="badge">--:--</span>
+            <span id="auth-session-id" class="muted-note">无活动会话</span>
+          </div>
+          <div class="row">
+            <a id="auth-verify-link" class="btn btn-primary disabled" href="#" target="_blank" rel="noopener noreferrer">打开官方验证/授权页</a>
+            <button id="btn-copy-short-link" class="btn btn-sm" type="button" disabled>复制短链</button>
+          </div>
+        </div>
+
+        <div class="auth-code-box">
+          <span class="muted-note">设备授权码 (user_code):</span>
+          <span id="auth-user-code" class="user-code-big">---- ----</span>
+          <button id="btn-copy-user-code" class="btn btn-sm" type="button" disabled>复制设备码</button>
+          <span id="auth-short-link-text" class="mono-code" hidden></span>
+        </div>
+
+        <div class="row">
+          <input id="auth-code-input" type="text" placeholder="输入验证码 / 回调 URL / PAT / API Key..." autocomplete="off" />
+          <button id="btn-submit-auth-code" class="btn btn-primary" type="button">提交验证</button>
+          <button id="btn-cancel-auth" class="btn btn-danger" type="button">取消</button>
+        </div>
+        <div id="auth-session-message" class="muted-note"></div>
+      </div>
+
+      <div class="auth-grid-2">
+        <div id="accounts-panel" class="sub-box">
+          <div class="panel-head">
+            <h3>已保存账号</h3>
+            <button id="btn-import-accounts" class="btn btn-sm" type="button">扫描导入本机配置</button>
+          </div>
+          <div id="accounts-import-msg" class="muted-note"></div>
+          <div id="accounts-list" class="acct-list"></div>
+        </div>
+
+        <div id="router-editor" class="sub-box">
+          <div class="panel-head">
+            <h3>路由与 API 编辑器</h3>
+            <span id="provider-cli-hint" class="muted-note">支持本机 CLI 与直连 API 多协议路由。</span>
+          </div>
+          <div class="provider-grid">
+            <label>
+              接入预设 / 品牌 (Provider)
+              <select id="sel-provider">
+                <option value="openbmb">OpenBMB MAP (openbmb)</option>
+                <option value="codex">Codex (codex)</option>
+                <option value="opencode">OpenCode (opencode)</option>
+                <option value="antigravity">Antigravity (antigravity)</option>
+                <option value="claude_code">Claude Code (claude_code)</option>
+                <option value="github_copilot">GitHub Copilot CLI (github_copilot)</option>
+                <option value="workbuddy">WorkBuddy (workbuddy)</option>
+                <option value="codebuddy">CodeBuddy CLI (codebuddy)</option>
+                <option value="zcode">ZCode (zcode)</option>
+                <option value="qoder">Qoder CLI (qoder)</option>
+                <option value="hermes">Hermes Agent (hermes)</option>
+                <option value="chatgpt_plan">ChatGPT Plan 兼容 (chatgpt_plan)</option>
+                <option value="gemini_plan">Gemini Plan 兼容 (gemini_plan)</option>
+                <option value="claude_plan">Claude Plan 兼容 (claude_plan)</option>
+                <option value="gemini_api">Gemini API (gemini_api)</option>
+                <option value="openai">OpenAI / 兼容 API (openai)</option>
+              </select>
+            </label>
+            <label>
+              账号名称 (Label)
+              <input id="acct-label" type="text" placeholder="例如 work-codex / zcode-cn" />
+            </label>
+            <label>
+              协议 (Protocol)
+              <select id="sel-protocol">
+                <option value="openai_responses">openai_responses</option>
+                <option value="openai_chat">openai_chat</option>
+                <option value="anthropic">anthropic</option>
+                <option value="gemini_native">gemini_native</option>
+                <option value="cli">cli</option>
+              </select>
+            </label>
+            <label>
+              鉴权方式 (Auth Mode)
+              <select id="sel-auth-mode">
+                <option value="map_device">map_device</option>
+                <option value="api_key">api_key</option>
+                <option value="bearer">bearer</option>
+                <option value="pat">pat</option>
+              </select>
+            </label>
+            <label>
+              Base URL
+              <input id="provider-base-url" type="text" placeholder="https://api.openai.com/v1" />
+            </label>
+            <label>
+              模型名称 (Model)
+              <input id="provider-model" type="text" placeholder="gpt-4o-mini / claude-sonnet-4-6" />
+            </label>
+            <label>
+              <span id="provider-key-label">API Key / Token</span>
+              <input id="provider-api-key" type="password" placeholder="输入密钥或 Token (本机 CLI OAuth 可留空)" autocomplete="off" />
+            </label>
+          </div>
+
+          <div id="claude-alias-fields" class="provider-grid" hidden>
+            <label>
+              Claude Header 模式
+              <select id="claude-header-mode">
+                <option value="x-api-key">x-api-key</option>
+                <option value="bearer">Bearer</option>
+              </select>
+            </label>
+            <label>
+              Sonnet 别名
+              <input id="claude-alias-sonnet" type="text" placeholder="claude-sonnet-4-6" />
+            </label>
+            <label>
+              Opus 别名
+              <input id="claude-alias-opus" type="text" placeholder="claude-opus-4-6" />
+            </label>
+            <label>
+              Haiku 别名
+              <input id="claude-alias-haiku" type="text" placeholder="claude-haiku-4-5" />
+            </label>
+          </div>
+
+          <label>
+            Extra Headers (JSON 对象或每行 Key: Value)
+            <textarea id="router-extra-headers" placeholder='{"X-Custom-Header": "value"}'></textarea>
+          </label>
+
+          <div class="row" style="justify-content: flex-end;">
+            <button id="btn-save-account" class="btn" type="button">保存到账号列表</button>
+            <button id="btn-save-provider" class="btn btn-primary" type="button">保存并切换</button>
+          </div>
+          <div id="router-save-msg" class="muted-note"></div>
+        </div>
+      </div>
+
+      <div id="voice-config-card" class="sub-box">
+        <div class="panel-head">
+          <div class="row">
+            <h3>语音引擎与密钥配置</h3>
+            <span id="voice-config-badge" class="badge">语音: --</span>
+          </div>
+          <div class="row">
+            <button id="btn-voice-use-openbmb" class="btn btn-sm" type="button">复用 OpenBMB 密钥</button>
+            <button id="btn-save-voice" class="btn btn-sm btn-primary" type="button">保存语音配置</button>
+          </div>
+        </div>
+        <div class="provider-grid">
+          <label>
+            ASR 语音识别引擎
+            <select id="voice-asr-provider">
+              <option value="sensevoice_npu">板载 SenseVoice NPU</option>
+              <option value="openai">云端 OpenAI Whisper</option>
+            </select>
+          </label>
+          <label>
+            TTS 语音合成引擎
+            <select id="voice-tts-provider">
+              <option value="openbmb_voxcpm">OpenBMB VoxCPM2 (云端)</option>
+              <option value="melotts_npu">板载 MeloTTS NPU</option>
+              <option value="openai">云端 OpenAI TTS</option>
+            </select>
+          </label>
+          <label>
+            语音触发方式
+            <select id="voice-trigger">
+              <option value="ptt">按住说话 (ptt)</option>
+              <option value="vad">自动检测 (vad)</option>
+            </select>
+          </label>
+          <label>
+            ASR Base URL
+            <input id="voice-asr-base-url" type="text" placeholder="https://api.openai.com/v1" />
+          </label>
+          <label>
+            ASR 模型
+            <input id="voice-asr-model" type="text" placeholder="whisper-1" />
+          </label>
+          <label>
+            ASR API Key
+            <input id="voice-asr-api-key" type="password" placeholder="输入 ASR API Key (留空保留原密钥)" autocomplete="off" />
+          </label>
+          <label>
+            TTS Base URL
+            <input id="voice-tts-base-url" type="text" placeholder="https://api.modelbest.cn/v1" />
+          </label>
+          <label>
+            TTS 模型
+            <input id="voice-tts-model" type="text" placeholder="VoxCPM2 / tts-1" />
+          </label>
+          <label>
+            TTS 音色 (Voice)
+            <input id="voice-tts-voice" type="text" placeholder="alloy" />
+          </label>
+          <label>
+            TTS API Key
+            <input id="voice-tts-api-key" type="password" placeholder="输入 TTS API Key (留空保留原密钥)" autocomplete="off" />
+          </label>
+        </div>
+        <div id="voice-config-status" class="muted-note"></div>
+      </div>
+
+      <div id="proxy-card" class="sub-box">
+        <div class="panel-head">
+          <h3>本机出站代理与连通性预检</h3>
+          <div class="row">
+            <button id="btn-network-check" class="btn btn-sm" type="button">检测连通性</button>
+            <button id="btn-save-proxy" class="btn btn-sm btn-primary" type="button">保存代理配置</button>
+          </div>
+        </div>
+        <div class="provider-grid">
+          <label>
+            代理地址 (HTTP / SOCKS5)
+            <input id="proxy-url" type="text" placeholder="http://127.0.0.1:7890" />
+          </label>
+          <label>
+            绕过地址 (NO_PROXY)
+            <input id="proxy-no-proxy" type="text" placeholder="localhost,127.0.0.1,10.0.0.0/8" />
+          </label>
+          <label style="flex-direction: row; align-items: center; gap: 8px; padding-bottom: 8px;">
+            <input id="proxy-enabled" type="checkbox" />
+            <span>启用代理转发</span>
+          </label>
+        </div>
+        <div id="proxy-status-msg" class="muted-note"></div>
+        <div id="network-check-wrap" hidden>
+          <table class="net-table">
+            <thead>
+              <tr>
+                <th>目标服务</th>
+                <th>状态</th>
+                <th>耗时</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody id="network-check-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BRANDS = [
+      {
+        id: "openbmb",
+        name: "OpenBMB MAP",
+        badge: "松果CAM",
+        desc: "OpenBMB MAP 平台设备绑定免密钥与 MiniCPM 模型路由",
+        preset: "openbmb",
+        protocol: "openai_chat",
+        authMode: "map_device",
+        baseUrl: "https://api.modelbest.cn/v1",
+        model: "MiniCPM-V-4.7-1B",
+        authFlow: "map_device",
+      },
+      {
+        id: "codex",
+        name: "Codex",
+        badge: "路由",
+        desc: "OpenAI / ChatGPT OAuth 与 Responses 路由",
+        preset: "codex",
+        protocol: "openai_responses",
+        authMode: "bearer",
+        baseUrl: "https://api.openai.com/v1",
+        model: "gpt-5.2-codex",
+        authFlow: "codex_device",
+      },
+      {
+        id: "opencode",
+        name: "OpenCode",
+        badge: "Go/Zen",
+        desc: "OpenCode Go / Zen 多模型统一路由",
+        preset: "opencode",
+        protocol: "openai_chat",
+        authMode: "api_key",
+        baseUrl: "https://opencode.ai/zen/v1",
+        model: "glm-5",
+        authFlow: "api_key",
+      },
+      {
+        id: "antigravity",
+        name: "Antigravity",
+        badge: "",
+        desc: "Gemini / Antigravity 本机 OAuth 与原生接口",
+        preset: "antigravity",
+        protocol: "gemini_native",
+        authMode: "api_key",
+        baseUrl: "https://generativelanguage.googleapis.com",
+        model: "gemini-2.5-flash",
+        authFlow: "agy_code",
+      },
+      {
+        id: "claude_code",
+        name: "Claude Code",
+        badge: "路由",
+        desc: "Anthropic 协议路由，支持 x-api-key / Bearer 与别名映射",
+        preset: "claude_code",
+        protocol: "anthropic",
+        authMode: "api_key",
+        baseUrl: "https://api.anthropic.com",
+        model: "claude-sonnet-4-5",
+        authFlow: "api_key",
+      },
+      {
+        id: "github_copilot",
+        name: "GitHub Copilot CLI",
+        badge: "设备码",
+        desc: "GitHub Device Flow 授权 (XXXX-XXXX 设备码)",
+        preset: "github_copilot",
+        protocol: "openai_chat",
+        authMode: "bearer",
+        baseUrl: "https://models.github.ai/inference",
+        model: "openai/gpt-4.1-mini",
+        authFlow: "github_device",
+      },
+      {
+        id: "workbuddy",
+        name: "WorkBuddy",
+        badge: "腾讯云",
+        desc: "腾讯云 WorkBuddy 本机授权与模型路由",
+        preset: "workbuddy",
+        protocol: "openai_chat",
+        authMode: "api_key",
+        baseUrl: "https://api.lkeap.cloud.tencent.com/coding/v3",
+        model: "hunyuan-turbos-latest",
+        authFlow: "api_key",
+      },
+      {
+        id: "codebuddy",
+        name: "CodeBuddy CLI",
+        badge: "腾讯云",
+        desc: "腾讯云 CodeBuddy CLI 授权与编码路由",
+        preset: "codebuddy",
+        protocol: "openai_chat",
+        authMode: "api_key",
+        baseUrl: "https://api.lkeap.cloud.tencent.com/coding/v3",
+        model: "hunyuan-turbos-latest",
+        authFlow: "api_key",
+      },
+      {
+        id: "zcode",
+        name: "ZCode",
+        badge: "GLM",
+        desc: "智谱 GLM 国内站 CN / 国际站 Intl 切换",
+        preset: "zcode",
+        protocol: "openai_chat",
+        authMode: "api_key",
+        baseUrl: "https://open.bigmodel.cn/api/coding/paas/v4",
+        model: "glm-4.7",
+        authFlow: "api_key",
+      },
+      {
+        id: "qoder",
+        name: "Qoder CLI",
+        badge: "PAT/BYOK",
+        desc: "Qoder PAT 个人令牌或 BYOK 自定义网关",
+        preset: "qoder",
+        protocol: "openai_responses",
+        authMode: "pat",
+        baseUrl: "",
+        model: "",
+        authFlow: "pat",
+      },
+      {
+        id: "hermes",
+        name: "Hermes Agent",
+        badge: "Ultra白名单",
+        desc: "NousResearch/hermes-agent 本机单轮 / 远程网关",
+        preset: "hermes",
+        protocol: "cli",
+        authMode: "bearer",
+        baseUrl: "",
+        model: "gemini-4-hydrogen",
+        authFlow: "hermes_oauth",
+      },
+    ];
+
+    const PROVIDER_PLACEHOLDERS = {
+      openbmb: { base_url: "https://api.modelbest.cn/v1", model: "MiniCPM-V-4.7-1B", protocol: "openai_chat" },
+      codex: { base_url: "https://api.openai.com/v1", model: "gpt-5.2-codex", protocol: "openai_responses" },
+      opencode: { base_url: "https://opencode.ai/zen/v1", model: "glm-5", protocol: "openai_chat" },
+      antigravity: { base_url: "https://generativelanguage.googleapis.com", model: "gemini-2.5-flash", protocol: "gemini_native" },
+      claude_code: { base_url: "https://api.anthropic.com", model: "claude-sonnet-4-5", protocol: "anthropic" },
+      github_copilot: { base_url: "https://models.github.ai/inference", model: "openai/gpt-4.1-mini", protocol: "openai_chat" },
+      workbuddy: { base_url: "https://api.lkeap.cloud.tencent.com/coding/v3", model: "hunyuan-turbos-latest", protocol: "openai_chat" },
+      codebuddy: { base_url: "https://api.lkeap.cloud.tencent.com/coding/v3", model: "hunyuan-turbos-latest", protocol: "openai_chat" },
+      zcode: { base_url: "https://open.bigmodel.cn/api/coding/paas/v4", model: "glm-4.7", protocol: "openai_chat" },
+      qoder: { base_url: "", model: "", protocol: "openai_responses" },
+      hermes: { base_url: "", model: "gemini-4-hydrogen", protocol: "cli" },
+      chatgpt_plan: { base_url: "https://api.openai.com/v1", model: "gpt-5.2-codex", protocol: "openai_responses" },
+      gemini_plan: { base_url: "https://generativelanguage.googleapis.com", model: "gemini-2.5-flash", protocol: "gemini_native" },
+      claude_plan: { base_url: "https://api.anthropic.com", model: "claude-sonnet-4-5", protocol: "anthropic" },
+      gemini_api: { base_url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", protocol: "openai_chat" },
+      openai: { base_url: "https://api.openai.com/v1", model: "gpt-4o-mini", protocol: "openai_chat" },
+    };
+
+    const PROVIDER_MODEL_FALLBACKS = {
+      openbmb: ["MiniCPM-V-4.7-35B-A3B", "MiniCPM-V-4.7-1B", "MiniCPM-o-5.5", "MiniCPM5-15B-A2.5B", "MiniCPM5-2B", "MiniCPM-OCR-1.0"],
+      codex: ["gpt-5.2-codex", "gpt-5.3-codex", "gpt-5.1-codex", "gpt-5.1-codex-mini", "codex-plan", "gpt-4.1"],
+      opencode: ["glm-5", "kimi-k2.5", "minimax-m2.5", "claude-sonnet-4-5", "gpt-5.2"],
+      antigravity: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "claude-sonnet-4-5"],
+      claude_code: ["claude-sonnet-4-5", "claude-opus-4-5", "claude-haiku-4-5", "claude-sonnet-4-20250514"],
+      github_copilot: ["openai/gpt-4.1-mini", "openai/gpt-4.1", "anthropic/claude-sonnet-4", "google/gemini-2.5-flash"],
+      workbuddy: ["hunyuan-turbos-latest", "hunyuan-t1-latest", "deepseek-v3", "glm-4.7"],
+      codebuddy: ["hunyuan-turbos-latest", "hunyuan-t1-latest", "deepseek-v3", "glm-4.7"],
+      zcode: ["glm-4.7", "glm-4.5", "glm-4.5-air", "glm-5"],
+      qoder: ["qwen3-coder-plus", "claude-sonnet-4-5", "gpt-4.1", "deepseek-v3"],
+      hermes: ["gemini-4-hydrogen", "gemini-2.5-pro", "gemini-2.5-flash", "gpt-5.2-codex", "claude-sonnet-4-5"],
+    };
+
+    const state = {
+      estop: false,
+      sessionId: "",
+      activeAssistantNode: null,
+      rawAssistantText: "",
+      activeToolNode: null,
+      providerPresets: {},
+      providerDirty: false,
+      selectedBrand: "openbmb",
+      openbmbAuthMode: "map_device",
+      openbmbModel: "MiniCPM-V-4.7-1B",
+      mapBinding: null,
+      mapBindingLoading: false,
+      mapBindingError: "",
+      mapClaimResult: null,
+      mapQrInputText: "",
+      mapActionMsg: "",
+      opencodeMode: "zen",
+      zcodeRegion: "cn",
+      claudeHeaderMode: "x-api-key",
+      hermesSubProvider: "google-ai-ultra",
+      hermesMode: "local_single_turn",
+      accounts: [],
+      activeAccountId: "",
+      authSession: null,
+      authPollTimer: null,
+      authTickTimer: null,
+    };
+
+    const el = {
+      core: document.getElementById("badge-core"),
+      backend: document.getElementById("badge-backend"),
+      gud: document.getElementById("badge-gud"),
+      epoch: document.getElementById("badge-epoch"),
+      baseline: document.getElementById("badge-baseline"),
+      hidBadge: document.getElementById("badge-hid"),
+      mem: document.getElementById("badge-mem"),
+      dim: document.getElementById("badge-dim"),
+      videoImg: document.getElementById("video-img"),
+      nativeUsbBanner: document.getElementById("native-usb-banner"),
+      nativeUsbDetail: document.getElementById("native-usb-detail"),
+      nativeUsbState: document.getElementById("native-usb-state"),
+      estop: document.getElementById("btn-estop"),
+      btnTopoClone: document.getElementById("btn-topo-clone"),
+      btnTopoExtend: document.getElementById("btn-topo-extend"),
+      btnTopoInternal: document.getElementById("btn-topo-internal"),
+      selDisplayPreset: document.getElementById("sel-display-preset"),
+      badgeUsbTopo: document.getElementById("badge-usb-topo"),
+      video: document.getElementById("sel-video"),
+      hid: document.getElementById("sel-hid"),
+      speakInput: document.getElementById("speak-input"),
+      btnSpeak: document.getElementById("btn-speak"),
+      chatLog: document.getElementById("chat-log"),
+      chatInput: document.getElementById("chat-input"),
+      btnSend: document.getElementById("btn-send"),
+      btnClear: document.getElementById("btn-clear"),
+      sessionLabel: document.getElementById("session-label"),
+      authSection: document.getElementById("auth"),
+      providerStatusBadge: document.getElementById("provider-status-badge"),
+      providerReason: document.getElementById("provider-reason"),
+      brandGrid: document.getElementById("brand-grid"),
+      selectedBrandTitle: document.getElementById("selected-brand-title"),
+      selectedBrandBadge: document.getElementById("selected-brand-badge"),
+      selectedBrandNote: document.getElementById("selected-brand-note"),
+      brandExtraControls: document.getElementById("brand-extra-controls"),
+      hermesRenewalNote: document.getElementById("hermes-renewal-note"),
+      btnStartAuth: document.getElementById("btn-start-auth"),
+      btnFillBrandRoute: document.getElementById("btn-fill-brand-route"),
+      authSessionState: document.getElementById("auth-session-state"),
+      authSessionCountdown: document.getElementById("auth-session-countdown"),
+      authSessionId: document.getElementById("auth-session-id"),
+      authVerifyLink: document.getElementById("auth-verify-link"),
+      btnCopyShortLink: document.getElementById("btn-copy-short-link"),
+      authUserCode: document.getElementById("auth-user-code"),
+      btnCopyUserCode: document.getElementById("btn-copy-user-code"),
+      authShortLinkText: document.getElementById("auth-short-link-text"),
+      authCodeInput: document.getElementById("auth-code-input"),
+      btnSubmitAuthCode: document.getElementById("btn-submit-auth-code"),
+      btnCancelAuth: document.getElementById("btn-cancel-auth"),
+      authSessionMessage: document.getElementById("auth-session-message"),
+      btnImportAccounts: document.getElementById("btn-import-accounts"),
+      accountsImportMsg: document.getElementById("accounts-import-msg"),
+      accountsList: document.getElementById("accounts-list"),
+      providerCliHint: document.getElementById("provider-cli-hint"),
+      providerSelect: document.getElementById("sel-provider"),
+      acctLabel: document.getElementById("acct-label"),
+      protocolSelect: document.getElementById("sel-protocol"),
+      authModeSelect: document.getElementById("sel-auth-mode"),
+      providerBaseUrl: document.getElementById("provider-base-url"),
+      providerModel: document.getElementById("provider-model"),
+      providerApiKey: document.getElementById("provider-api-key"),
+      providerKeyLabel: document.getElementById("provider-key-label"),
+      claudeAliasFields: document.getElementById("claude-alias-fields"),
+      claudeHeaderMode: document.getElementById("claude-header-mode"),
+      claudeAliasSonnet: document.getElementById("claude-alias-sonnet"),
+      claudeAliasOpus: document.getElementById("claude-alias-opus"),
+      claudeAliasHaiku: document.getElementById("claude-alias-haiku"),
+      routerExtraHeaders: document.getElementById("router-extra-headers"),
+      btnSaveAccount: document.getElementById("btn-save-account"),
+      btnSaveProvider: document.getElementById("btn-save-provider"),
+      routerSaveMsg: document.getElementById("router-save-msg"),
+      voiceConfigCard: document.getElementById("voice-config-card"),
+      voiceConfigBadge: document.getElementById("voice-config-badge"),
+      voiceConfigStatus: document.getElementById("voice-config-status"),
+      voiceAsrProvider: document.getElementById("voice-asr-provider"),
+      voiceTtsProvider: document.getElementById("voice-tts-provider"),
+      voiceTrigger: document.getElementById("voice-trigger"),
+      voiceAsrBaseUrl: document.getElementById("voice-asr-base-url"),
+      voiceAsrModel: document.getElementById("voice-asr-model"),
+      voiceAsrApiKey: document.getElementById("voice-asr-api-key"),
+      voiceTtsBaseUrl: document.getElementById("voice-tts-base-url"),
+      voiceTtsModel: document.getElementById("voice-tts-model"),
+      voiceTtsVoice: document.getElementById("voice-tts-voice"),
+      voiceTtsApiKey: document.getElementById("voice-tts-api-key"),
+      btnVoiceUseOpenbmb: document.getElementById("btn-voice-use-openbmb"),
+      btnSaveVoice: document.getElementById("btn-save-voice"),
+      proxyCard: document.getElementById("proxy-card"),
+      proxyUrl: document.getElementById("proxy-url"),
+      proxyNoProxy: document.getElementById("proxy-no-proxy"),
+      proxyEnabled: document.getElementById("proxy-enabled"),
+      btnSaveProxy: document.getElementById("btn-save-proxy"),
+      btnNetworkCheck: document.getElementById("btn-network-check"),
+      proxyStatusMsg: document.getElementById("proxy-status-msg"),
+      networkCheckWrap: document.getElementById("network-check-wrap"),
+      networkCheckTbody: document.getElementById("network-check-tbody"),
+    };
+
+    function getBrandMeta(brandId) {
+      return BRANDS.find((b) => b.id === brandId) || BRANDS[0];
+    }
+
+    function sanitizeAssistantText(text, streaming = false) {
+      if (!text) return "";
+      let cleaned = String(text)
+        .replace(/<tool_call\b[^>]*>[\s\S]*?<\/tool_call>/gi, "")
+        .replace(/<pinea_tool_call\b[^>]*>[\s\S]*?<\/pinea_tool_call>/gi, "")
+        .replace(/<\|tool_call_start\|>[\s\S]*?<\|tool_call_end\|>/g, "")
+        .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, "")
+        .replace(/<function\s*=[^>]*>[\s\S]*?<\/function>/gi, "")
+        .replace(/<parameter\s*=[^>]*>[\s\S]*?<\/parameter>/gi, "")
+        .replace(/(?:<(?:tool_call|pinea_tool_call|think)\b|<\|tool_call_start\|>|<(?:function|parameter)\s*=)[\s\S]*$/i, "")
+        .replace(/<\/?(?:tool_call|pinea_tool_call|think|function|parameter)\b[^>]*>/gi, "")
+        .replace(/<\|tool_call_(?:start|end)\|>/g, "");
+      if (streaming) {
+        const idx = cleaned.lastIndexOf("<");
+        if (idx !== -1) {
+          const tail = cleaned.slice(idx).toLowerCase();
+          const prefixes = ["<tool_call", "<pinea_tool_call", "<|tool_call_start|>", "<think", "<function=", "<parameter="];
+          if (prefixes.some((p) => p.startsWith(tail))) {
+            cleaned = cleaned.slice(0, idx);
+          }
+        }
+        return cleaned;
+      }
+      return cleaned.trim();
+    }
+
+    function toolFriendlyLabel(toolName) {
+      const norm = String(toolName || "").trim().toLowerCase();
+      const labels = {
+        capture_screen: "正在查看画面...",
+        list_files: "正在查看文件...",
+        ls: "正在查看文件...",
+        view: "正在查看文件...",
+        read_file: "正在查看文件...",
+        bash: "正在执行命令...",
+        hid_action: "正在操作键鼠...",
+      };
+      if (labels[norm]) return labels[norm];
+      for (const [k, v] of Object.entries(labels)) {
+        if (norm.endsWith("_" + k) || norm.endsWith(":" + k)) return v;
+      }
+      return "正在执行操作...";
+    }
+
+    function appendMessage(cls, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      el.chatLog.appendChild(div);
+      el.chatLog.scrollTop = el.chatLog.scrollHeight;
+      return div;
+    }
+
+    const VIDEO_SOURCE_LABELS = {
+      auto: "自动选择 (原生 USB)",
+      gud: "原生 USB 虚拟屏 (Windows IDD / macOS DriverKit / Linux GUD)",
+      adb: "Android 有线 USB 读屏 (adb)",
+    };
+
+    const HID_BACKEND_LABELS = {
+      hurra_uart: "串口键鼠 (hurra_uart)",
+      usb_gadget: "USB Gadget (usb_gadget)",
+      bt_hid: "蓝牙 HID (bt_hid)",
+      adb: "ADB 输入 (adb)",
+    };
+
+    function formatUsbProtocolLabel(proto, source) {
+      const p = String(proto || "").toLowerCase();
+      if (p === "idd-bulk" || p === "idd_bulk" || p === "pnib") return "Windows IDD Bulk";
+      if (p === "driverkit" || p === "macos-usb" || p === "macos_driverkit") return "macOS USB DriverKit";
+      if (p === "gud" || p === "ffs") return "Linux GUD";
+      if (p === "adb" || source === "adb") return "Android 有线 USB";
+      if (source === "mock") return "Mock";
+      return "USB 虚拟屏";
+    }
+
+    function setSelectOptions(selectEl, options, current, labelMap = null) {
+      const filtered = (options || []).filter((item) => item !== "mock" || item === current);
+      const nextItems = filtered.map((item) => ({
+        value: item,
+        label: (labelMap && labelMap[item]) ? labelMap[item] : item,
+      }));
+      const existing = Array.from(selectEl.options);
+      const sameOptions =
+        existing.length === nextItems.length &&
+        existing.every((opt, idx) => opt.value === nextItems[idx].value && opt.textContent === nextItems[idx].label);
+
+      if (!sameOptions) {
+        const prev = selectEl.value;
+        selectEl.innerHTML = "";
+        for (const item of nextItems) {
+          const opt = document.createElement("option");
+          opt.value = item.value;
+          opt.textContent = item.label;
+          if (item.value === current) opt.selected = true;
+          selectEl.appendChild(opt);
+        }
+        if (current && selectEl.value !== current) {
+          selectEl.value = prev;
+        }
+      } else if (current && selectEl.value !== current && document.activeElement !== selectEl) {
+        selectEl.value = current;
+      }
+    }
+
+    function setVideoSourceOptions(selectEl, availableList, current) {
+      const available = new Set(availableList || []);
+      const KNOWN_VIDEO_SOURCES = ["auto", "gud", "adb"];
+      const ordered = [];
+      for (const s of KNOWN_VIDEO_SOURCES) {
+        if (!ordered.includes(s)) ordered.push(s);
+      }
+      for (const s of availableList || []) {
+        if (s !== "builtin_cam" && s !== "usb_display" && (s !== "mock" || s === current) && !ordered.includes(s)) {
+          ordered.push(s);
+        }
+      }
+      const nextItems = ordered.map((item) => {
+        const baseLabel = VIDEO_SOURCE_LABELS[item] || item;
+        return {
+          value: item,
+          label: (item === "auto" || available.has(item)) ? baseLabel : `${baseLabel} (离线)`,
+        };
+      });
+      const existing = Array.from(selectEl.options);
+      const sameOptions =
+        existing.length === nextItems.length &&
+        existing.every((opt, idx) => opt.value === nextItems[idx].value && opt.textContent === nextItems[idx].label);
+
+      if (!sameOptions) {
+        selectEl.innerHTML = "";
+        for (const item of nextItems) {
+          const opt = document.createElement("option");
+          opt.value = item.value;
+          opt.textContent = item.label;
+          if (item.value === current) opt.selected = true;
+          selectEl.appendChild(opt);
+        }
+      } else if (current && selectEl.value !== current && document.activeElement !== selectEl) {
+        selectEl.value = current;
+      }
+    }
+
+    let videoReconnectTimer = null;
+    function scheduleVideoReconnect() {
+      if (videoReconnectTimer !== null) return;
+      videoReconnectTimer = setTimeout(() => {
+        videoReconnectTimer = null;
+        el.videoImg.src = "/api/v1/video/stream?t=" + Date.now();
+      }, 1500);
+    }
+    el.videoImg.addEventListener("error", scheduleVideoReconnect);
+    el.videoImg.addEventListener("load", () => {
+      if (videoReconnectTimer !== null) {
+        clearTimeout(videoReconnectTimer);
+        videoReconnectTimer = null;
+      }
+    });
+
+    async function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_e) {}
+      }
+      const tmp = document.createElement("textarea");
+      tmp.value = text;
+      tmp.style.position = "fixed";
+      tmp.style.opacity = "0";
+      document.body.appendChild(tmp);
+      tmp.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_e) {}
+      tmp.remove();
+      return ok;
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/v1/status");
+        if (!res.ok) return;
+        const data = await res.json();
+        state.estop = Boolean(data.estop);
+        el.estop.classList.toggle("active", state.estop);
+        el.estop.textContent = state.estop ? "E-STOP 已触发 (点击解除)" : "E-STOP 急停";
+
+        el.core.textContent = data.core_online ? "Core: 在线" : "Core: 离线";
+        el.core.className = "badge " + (data.core_online ? "ok" : "bad");
+
+        if (el.backend) {
+          const backend = String(data.agent_backend || "").toLowerCase();
+          if (!data.core_online) {
+            el.backend.textContent = "引擎: --";
+            el.backend.className = "badge";
+          } else if (backend === "crush" || backend.includes("crush") || data.crush_ready) {
+            el.backend.textContent = "Crush Go";
+            el.backend.className = "badge " + (data.crush_ready === false ? "warn" : "info");
+          } else {
+            el.backend.textContent = "Core Go";
+            el.backend.className = "badge ok";
+          }
+        }
+
+        const vidConnected = Boolean(data.video_connected ?? data.gud_connected);
+        const baselineOk = Boolean(data.baseline_complete);
+        const epoch = Number.isFinite(Number(data.connection_epoch)) ? Number(data.connection_epoch) : 0;
+        const protoLabel = formatUsbProtocolLabel(data.video_protocol, data.video_source);
+
+        el.gud.textContent = vidConnected ? `原生USB屏: ${protoLabel}` : "原生USB屏: 未连接";
+        el.gud.className = "badge " + (vidConnected ? "ok" : "");
+
+        if (el.epoch) {
+          el.epoch.textContent = `Epoch: ${epoch}`;
+          el.epoch.className = "badge " + (epoch > 0 ? "info" : "");
+        }
+        if (el.baseline) {
+          el.baseline.textContent = baselineOk ? "基线: 完整" : "基线: 未完成";
+          el.baseline.className = "badge " + (baselineOk ? "ok" : "warn");
+        }
+        if (el.hidBadge) {
+          const hidName = data.hid_backend || "--";
+          el.hidBadge.textContent = `HID: ${hidName} (${state.estop ? "急停" : "就绪"})`;
+          el.hidBadge.className = "badge " + (state.estop ? "bad" : "ok");
+        }
+
+        if (data.memory_mb) {
+          el.mem.textContent = `RSS: ${data.memory_mb.rss} MB | 可用: ${data.memory_mb.available} MB`;
+        }
+        el.dim.textContent = `${data.width}x${data.height} (${data.video_source})`;
+        setVideoSourceOptions(el.video, data.video_sources, data.video_source);
+        setSelectOptions(el.hid, data.hid_backends, data.hid_backend, HID_BACKEND_LABELS);
+        if (el.voiceConfigBadge && (data.voice_asr || data.voice_tts)) {
+          el.voiceConfigBadge.textContent = `语音: ${data.voice_asr || "--"} / ${data.voice_tts || "--"}`;
+        }
+
+        const waitingNativeUsb = data.video_source !== "mock" && (!vidConnected || !baselineOk);
+        if (el.nativeUsbBanner) {
+          el.nativeUsbBanner.hidden = !waitingNativeUsb;
+          if (waitingNativeUsb && el.nativeUsbDetail && el.nativeUsbState) {
+            el.nativeUsbState.textContent = !vidConnected ? "等待 USB 连接" : "等待全帧基线";
+            el.nativeUsbDetail.textContent = `协议: ${protoLabel} | Epoch: ${epoch} | 基线: ${baselineOk ? "完整" : "未完成"} | HID: ${data.hid_backend || "--"}`;
+          }
+        }
+        const dc = data.display_config || {};
+        const topo = String(data.desired_topology || dc.topology || "clone").toLowerCase();
+        const cfgSeq = typeof data.config_seq === "number" ? data.config_seq : (dc.config_seq || 0);
+        const ptrMode = (data.pointer_mode && data.pointer_mode.mode) ? data.pointer_mode.mode : "touchpad";
+        if (el.badgeUsbTopo) {
+          el.badgeUsbTopo.textContent = `拓扑: ${topo} | seq ${cfgSeq} | HID: ${ptrMode}`;
+          el.badgeUsbTopo.className = "badge " + (topo === "extend" ? "info" : "ok");
+        }
+        if (el.btnTopoClone) el.btnTopoClone.classList.toggle("btn-primary", topo === "clone");
+        if (el.btnTopoExtend) el.btnTopoExtend.classList.toggle("btn-primary", topo === "extend");
+        if (el.btnTopoInternal) el.btnTopoInternal.classList.toggle("btn-primary", topo === "internal");
+        if (el.selDisplayPreset && document.activeElement !== el.selDisplayPreset) {
+          const presetKey = `${dc.width || 1920}x${dc.height || 1080}@${dc.refresh_hz || 60}`;
+          if (Array.from(el.selDisplayPreset.options).some((o) => o.value === presetKey)) {
+            el.selDisplayPreset.value = presetKey;
+          }
+        }
+      } catch (_err) {}
+    }
+
+    async function updateMode(patch) {
+      const res = await fetch("/api/v1/mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        let msg = `切换失败 (${res.status})`;
+        try {
+          const err = await res.json();
+          if (err && err.detail) msg += `: ${err.detail}`;
+        } catch (_e) {}
+        appendMessage("tool", msg);
+      }
+      await refreshStatus();
+    }
+
+    el.video.addEventListener("change", () => updateMode({ video_source: el.video.value }));
+    el.hid.addEventListener("change", () => updateMode({ hid_backend: el.hid.value }));
+
+    async function applyUsbDisplayConfig(payload) {
+      try {
+        const res = await fetch("/api/v1/video/display-config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          appendMessage("tool", data.error || `显示配置更新失败 (${res.status})`);
+        }
+      } catch (err) {
+        appendMessage("tool", `显示配置请求失败: ${err}`);
+      }
+      await refreshStatus();
+    }
+
+    if (el.btnTopoClone) el.btnTopoClone.addEventListener("click", () => applyUsbDisplayConfig({ topology: "clone" }));
+    if (el.btnTopoExtend) el.btnTopoExtend.addEventListener("click", () => applyUsbDisplayConfig({ topology: "extend" }));
+    if (el.btnTopoInternal) el.btnTopoInternal.addEventListener("click", () => applyUsbDisplayConfig({ topology: "internal" }));
+    if (el.selDisplayPreset) {
+      el.selDisplayPreset.addEventListener("change", () => {
+        const m = String(el.selDisplayPreset.value || "").match(/^(\d+)x(\d+)@(\d+)$/);
+        if (!m) return;
+        applyUsbDisplayConfig({ width: Number(m[1]), height: Number(m[2]), refresh_hz: Number(m[3]) });
+      });
+    }
+
+    el.estop.addEventListener("click", async () => {
+      await fetch("/api/v1/estop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: !state.estop, reason: "web_ui" }),
+      });
+      await refreshStatus();
+    });
+
+    el.btnSpeak.addEventListener("click", async () => {
+      const text = el.speakInput.value.trim();
+      if (!text) return;
+      await fetch("/api/v1/voice/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, interrupt: true }),
+      });
+      el.speakInput.value = "";
+    });
+
+    async function sendChat() {
+      const text = el.chatInput.value.trim();
+      if (!text) return;
+      el.chatInput.value = "";
+      appendMessage("user", text);
+      state.activeAssistantNode = null;
+      state.rawAssistantText = "";
+      state.activeToolNode = null;
+      const res = await fetch("/api/v1/chat/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, session_id: state.sessionId, source: "web" }),
+      });
+      const data = await res.json();
+      if (data.session_id) {
+        state.sessionId = data.session_id;
+        el.sessionLabel.textContent = "会话: " + data.session_id.slice(0, 12);
+      }
+      if (!data.ok) {
+        appendMessage("tool", "发送失败: " + (data.error || res.status));
+      }
+    }
+
+    el.btnSend.addEventListener("click", sendChat);
+    el.chatInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+        ev.preventDefault();
+        sendChat();
+      }
+    });
+    el.btnClear.addEventListener("click", () => {
+      el.chatLog.innerHTML = "";
+      state.activeAssistantNode = null;
+      state.rawAssistantText = "";
+      state.activeToolNode = null;
+    });
+
+    function connectEvents() {
+      const es = new EventSource("/api/v1/chat/events");
+      es.addEventListener("message.delta", (ev) => {
+        const data = JSON.parse(ev.data);
+        state.rawAssistantText += (data.delta || "");
+        const clean = sanitizeAssistantText(state.rawAssistantText, true);
+        if (clean) {
+          if (!state.activeAssistantNode) {
+            state.activeAssistantNode = appendMessage("assistant", "");
+          }
+          state.activeAssistantNode.textContent = clean;
+          el.chatLog.scrollTop = el.chatLog.scrollHeight;
+        }
+      });
+      es.addEventListener("message.done", (ev) => {
+        const data = JSON.parse(ev.data);
+        const rawDone = typeof data.text === "string" ? data.text : "";
+        const clean = sanitizeAssistantText(rawDone || state.rawAssistantText, false).trim();
+        state.rawAssistantText = "";
+        if (clean) {
+          if (!state.activeAssistantNode) {
+            appendMessage("assistant", clean);
+          } else {
+            state.activeAssistantNode.textContent = clean;
+          }
+        } else if (state.activeAssistantNode && !state.activeAssistantNode.textContent.trim()) {
+          state.activeAssistantNode.remove();
+        }
+        state.activeAssistantNode = null;
+      });
+      es.addEventListener("tool.start", (ev) => {
+        const data = JSON.parse(ev.data);
+        const toolName = String(data.tool || "tool");
+        const div = document.createElement("div");
+        div.className = "msg tool";
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = `${toolFriendlyLabel(toolName)} (${toolName})`;
+        const pre = document.createElement("pre");
+        pre.textContent = JSON.stringify(data.args || {}, null, 2);
+        details.appendChild(summary);
+        details.appendChild(pre);
+        div.appendChild(details);
+        el.chatLog.appendChild(div);
+        el.chatLog.scrollTop = el.chatLog.scrollHeight;
+        state.activeToolNode = { summary, toolName };
+      });
+      es.addEventListener("tool.end", (ev) => {
+        const data = JSON.parse(ev.data);
+        const toolName = String(data.tool || "tool");
+        const ok = data.ok !== false;
+        const statusText = ok ? `${toolName} 完成` : `${toolName} 失败`;
+        if (state.activeToolNode && state.activeToolNode.toolName === toolName) {
+          state.activeToolNode.summary.textContent = statusText;
+          state.activeToolNode = null;
+        } else {
+          const div = document.createElement("div");
+          div.className = "msg tool";
+          const details = document.createElement("details");
+          const summary = document.createElement("summary");
+          summary.textContent = statusText;
+          details.appendChild(summary);
+          div.appendChild(details);
+          el.chatLog.appendChild(div);
+          el.chatLog.scrollTop = el.chatLog.scrollHeight;
+        }
+      });
+      es.addEventListener("permission.asked", (ev) => {
+        const data = JSON.parse(ev.data);
+        const card = appendMessage("perm", `请求确认 [${data.tool}]: ${data.summary || ""}`);
+        const actions = document.createElement("div");
+        actions.className = "perm-actions";
+        const allowBtn = document.createElement("button");
+        allowBtn.className = "btn btn-primary";
+        allowBtn.textContent = "允许";
+        allowBtn.onclick = async () => {
+          await fetch(`/api/v1/permissions/${encodeURIComponent(data.id)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ approved: true, reason: "web_approved" }),
+          });
+          actions.remove();
+        };
+        const denyBtn = document.createElement("button");
+        denyBtn.className = "btn btn-estop";
+        denyBtn.textContent = "拒绝";
+        denyBtn.onclick = async () => {
+          await fetch(`/api/v1/permissions/${encodeURIComponent(data.id)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ approved: false, reason: "web_denied" }),
+          });
+          actions.remove();
+        };
+        actions.appendChild(allowBtn);
+        actions.appendChild(denyBtn);
+        card.appendChild(actions);
+      });
+      es.addEventListener("estop.triggered", () => refreshStatus());
+      es.addEventListener("provider.updated", () => {
+        refreshStatus();
+        refreshProviderConfig(false);
+        loadVoiceConfig();
+      });
+      es.addEventListener("auth.updated", (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          applyAuthSessionUI(payload);
+        } catch (_e) {
+          refreshAuthStatus();
+        }
+      });
+      es.addEventListener("accounts.updated", () => {
+        refreshAccounts();
+        refreshProviderConfig(false);
+        loadVoiceConfig();
+      });
+      es.addEventListener("proxy.updated", () => {
+        refreshProxyConfig();
+      });
+    }
+
+    function isProviderCardFocused() {
+      const active = document.activeElement;
+      if (!active || !el.authSection || !el.authSection.contains(active)) return false;
+      return /^(INPUT|SELECT|TEXTAREA)$/i.test(active.tagName || "");
+    }
+
+    function setSelectValueEnsuringOption(selectEl, val) {
+      if (!selectEl) return;
+      const next = String(val || "").trim();
+      if (!next) return;
+      const exists = Array.from(selectEl.options).some((opt) => opt.value === next);
+      if (!exists) {
+        const opt = document.createElement("option");
+        opt.value = next;
+        opt.textContent = next;
+        selectEl.appendChild(opt);
+      }
+      selectEl.value = next;
+    }
+
+    function storeProviderPresets(rawPresets) {
+      if (Array.isArray(rawPresets)) {
+        const mapped = {};
+        for (const p of rawPresets) {
+          if (p && (p.id || p.provider)) {
+            mapped[String(p.id || p.provider).toLowerCase()] = p;
+          }
+        }
+        state.providerPresets = mapped;
+      } else if (rawPresets && typeof rawPresets === "object") {
+        state.providerPresets = rawPresets;
+      }
+    }
+
+    function getModelsForProvider(providerId, currentModel) {
+      const key = String(providerId || "").trim().toLowerCase();
+      const preset = state.providerPresets[key];
+      const base = Array.isArray(preset && preset.models) && preset.models.length > 0
+        ? preset.models.slice()
+        : (PROVIDER_MODEL_FALLBACKS[key] ? PROVIDER_MODEL_FALLBACKS[key].slice() : []);
+      const cur = String(currentModel || "").trim();
+      if (cur && !base.includes(cur)) {
+        base.unshift(cur);
+      }
+      return base;
+    }
+
+    function renderBrandCards() {
+      el.brandGrid.innerHTML = "";
+      for (const b of BRANDS) {
+        const card = document.createElement("div");
+        card.className = "brand-card" + (state.selectedBrand === b.id ? " active" : "");
+        card.dataset.brand = b.id;
+
+        const top = document.createElement("div");
+        top.className = "brand-card-top";
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "brand-name";
+        nameSpan.textContent = b.name;
+        top.appendChild(nameSpan);
+
+        const rightBadges = document.createElement("div");
+        rightBadges.className = "row";
+        const matchingAccts = state.accounts.filter((a) => String(a.brand || a.provider || "").toLowerCase() === b.id);
+        const hasActiveAcct = matchingAccts.some((a) => Boolean(a.active || (state.activeAccountId && (a.id || a.account_id) === state.activeAccountId)));
+        if (hasActiveAcct) {
+          const activeTag = document.createElement("span");
+          activeTag.className = "badge ok";
+          activeTag.textContent = "已启用";
+          rightBadges.appendChild(activeTag);
+        } else if (matchingAccts.length > 0) {
+          const countTag = document.createElement("span");
+          countTag.className = "badge";
+          countTag.textContent = `${matchingAccts.length} 账号`;
+          rightBadges.appendChild(countTag);
+        }
+        if (b.badge) {
+          const badgeEl = document.createElement("span");
+          badgeEl.className = "badge info";
+          badgeEl.textContent = b.badge;
+          rightBadges.appendChild(badgeEl);
+        }
+        top.appendChild(rightBadges);
+        card.appendChild(top);
+
+        const desc = document.createElement("div");
+        desc.className = "brand-desc";
+        desc.textContent = b.desc;
+        card.appendChild(desc);
+
+        if (b.id === "opencode") {
+          const toggle = document.createElement("div");
+          toggle.className = "seg-toggle";
+          for (const opt of [
+            { id: "go", label: "OpenCode Go" },
+            { id: "zen", label: "OpenCode Zen" },
+          ]) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = opt.label;
+            if (state.opencodeMode === opt.id) btn.className = "active";
+            btn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              state.opencodeMode = opt.id;
+              selectBrand("opencode", true);
+            });
+            toggle.appendChild(btn);
+          }
+          card.appendChild(toggle);
+        } else if (b.id === "zcode") {
+          const toggle = document.createElement("div");
+          toggle.className = "seg-toggle";
+          for (const opt of [
+            { id: "cn", label: "国内站 CN" },
+            { id: "intl", label: "国际站 Intl" },
+          ]) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = opt.label;
+            if (state.zcodeRegion === opt.id) btn.className = "active";
+            btn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              state.zcodeRegion = opt.id;
+              selectBrand("zcode", true);
+            });
+            toggle.appendChild(btn);
+          }
+          card.appendChild(toggle);
+        }
+
+        card.addEventListener("click", () => selectBrand(b.id, true));
+        el.brandGrid.appendChild(card);
+      }
+    }
+
+    function renderSelectedBrandDetails() {
+      const b = getBrandMeta(state.selectedBrand);
+      el.selectedBrandTitle.textContent = b.name;
+      el.selectedBrandBadge.textContent = b.badge || "直连";
+      el.selectedBrandBadge.hidden = !b.badge;
+      el.selectedBrandNote.textContent = b.desc;
+      el.hermesRenewalNote.hidden = b.id !== "hermes";
+      el.claudeAliasFields.hidden = b.id !== "claude_code" && el.protocolSelect.value !== "anthropic";
+
+      el.brandExtraControls.innerHTML = "";
+      if (b.id === "openbmb") {
+        const mb = state.mapBinding;
+        const boundAccount = mb ? String(mb.account || mb.account_name || mb.user || mb.username || mb.label || "").trim() : "";
+        const isBound = Boolean(mb && (mb.bound ?? mb.is_bound ?? Boolean(boundAccount)));
+        const otaVer = mb ? String(mb.ota_version || mb.version || "").trim() : "";
+
+        const statusRow = document.createElement("div");
+        statusRow.className = "row";
+        statusRow.style.gridColumn = "1 / -1";
+        statusRow.style.justifyContent = "space-between";
+
+        const statusLeft = document.createElement("div");
+        statusLeft.className = "row";
+        const statusBadge = document.createElement("span");
+        statusBadge.id = "openbmb-binding-badge";
+        if (state.mapBindingLoading && !mb) {
+          statusBadge.className = "badge warn";
+          statusBadge.textContent = "检测中...";
+        } else if (state.mapBindingError) {
+          statusBadge.className = "badge bad";
+          statusBadge.textContent = "状态异常";
+        } else if (isBound) {
+          statusBadge.className = "badge ok";
+          statusBadge.textContent = `已绑定 ${boundAccount || "MAP 账号"}`;
+        } else {
+          statusBadge.className = "badge warn";
+          statusBadge.textContent = "未绑定";
+        }
+        statusLeft.appendChild(statusBadge);
+
+        const otaBadge = document.createElement("span");
+        otaBadge.id = "openbmb-ota-version";
+        otaBadge.className = "badge info";
+        otaBadge.textContent = `ota_version: ${otaVer || "--"}`;
+        statusLeft.appendChild(otaBadge);
+
+        if (state.mapBindingError) {
+          const errNote = document.createElement("span");
+          errNote.className = "muted-note";
+          errNote.textContent = state.mapBindingError;
+          statusLeft.appendChild(errNote);
+        }
+        statusRow.appendChild(statusLeft);
+
+        const btnRefreshMap = document.createElement("button");
+        btnRefreshMap.type = "button";
+        btnRefreshMap.id = "btn-refresh-map-binding";
+        btnRefreshMap.className = "btn btn-sm";
+        btnRefreshMap.textContent = "刷新绑定状态";
+        btnRefreshMap.addEventListener("click", () => refreshMapBinding());
+        statusRow.appendChild(btnRefreshMap);
+        el.brandExtraControls.appendChild(statusRow);
+
+        const authLbl = document.createElement("label");
+        authLbl.textContent = "鉴权模式";
+        const authSel = document.createElement("select");
+        authSel.id = "openbmb-auth-mode";
+        for (const [val, text] of [
+          ["map_device", "设备绑定 免密钥 (map_device)"],
+          ["api_key", "个人 API Key (api_key)"],
+        ]) {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = text;
+          if (state.openbmbAuthMode === val) o.selected = true;
+          authSel.appendChild(o);
+        }
+        authSel.addEventListener("change", () => {
+          state.openbmbAuthMode = authSel.value;
+          applyBrandToEditor("openbmb");
+        });
+        authLbl.appendChild(authSel);
+        el.brandExtraControls.appendChild(authLbl);
+
+        const modelLbl = document.createElement("label");
+        modelLbl.textContent = "MiniCPM 快速模型";
+        const modelSel = document.createElement("select");
+        modelSel.id = "openbmb-model-select";
+        const openbmbModels = getModelsForProvider("openbmb", state.openbmbModel);
+        if (!openbmbModels.includes("MiniCPM-o-5.5")) openbmbModels.push("MiniCPM-o-5.5");
+        for (const m of openbmbModels) {
+          const o = document.createElement("option");
+          o.value = m;
+          o.textContent = m;
+          if (state.openbmbModel === m) o.selected = true;
+          modelSel.appendChild(o);
+        }
+        setSelectValueEnsuringOption(modelSel, state.openbmbModel);
+        modelSel.addEventListener("change", () => {
+          state.openbmbModel = modelSel.value;
+          el.providerModel.value = state.openbmbModel;
+          state.providerDirty = true;
+        });
+        modelLbl.appendChild(modelSel);
+        el.brandExtraControls.appendChild(modelLbl);
+
+        const activeOpenbmbAcct = Array.isArray(state.accounts)
+          ? state.accounts.find((a) => {
+              const p = String(a.brand || a.provider || "").toLowerCase();
+              const aid = String(a.id || a.account_id || "");
+              return p === "openbmb" && Boolean(a.active || (state.activeAccountId && aid === state.activeAccountId));
+            })
+          : null;
+        if (activeOpenbmbAcct) {
+          const activeOpenbmbId = String(activeOpenbmbAcct.id || activeOpenbmbAcct.account_id || "");
+          if (activeOpenbmbId) {
+            const btnApplyOpenbmbModel = document.createElement("button");
+            btnApplyOpenbmbModel.type = "button";
+            btnApplyOpenbmbModel.id = "btn-apply-openbmb-model";
+            btnApplyOpenbmbModel.className = "btn btn-sm btn-primary";
+            btnApplyOpenbmbModel.textContent = "立即切换当前模型";
+            btnApplyOpenbmbModel.addEventListener("click", () => switchAccountModel(activeOpenbmbId, modelSel.value));
+            el.brandExtraControls.appendChild(btnApplyOpenbmbModel);
+          }
+        }
+
+        const linkRow = document.createElement("div");
+        linkRow.className = "row";
+        linkRow.style.gridColumn = "1 / -1";
+
+        const btnImportMap = document.createElement("button");
+        btnImportMap.type = "button";
+        btnImportMap.id = "btn-import-map-binding";
+        btnImportMap.className = "btn btn-sm btn-primary";
+        btnImportMap.textContent = "导入本机设备绑定";
+        btnImportMap.addEventListener("click", () => importMapDeviceBinding());
+        linkRow.appendChild(btnImportMap);
+
+        const mapLink = document.createElement("a");
+        mapLink.className = "btn btn-sm";
+        mapLink.href = "https://platform.modelbest.cn";
+        mapLink.target = "_blank";
+        mapLink.rel = "noopener noreferrer";
+        mapLink.textContent = "打开 MAP 平台 (platform.modelbest.cn)";
+        linkRow.appendChild(mapLink);
+        el.brandExtraControls.appendChild(linkRow);
+
+        const claimRow = document.createElement("div");
+        claimRow.className = "row";
+        claimRow.style.gridColumn = "1 / -1";
+
+        const qrInput = document.createElement("input");
+        qrInput.type = "text";
+        qrInput.id = "openbmb-qr-json-input";
+        qrInput.placeholder = '粘贴绑定二维码 JSON (如 {"ticket":"...","token":"..."})';
+        qrInput.value = state.mapQrInputText;
+        qrInput.addEventListener("input", () => {
+          state.mapQrInputText = qrInput.value;
+        });
+        claimRow.appendChild(qrInput);
+
+        const btnClaimQr = document.createElement("button");
+        btnClaimQr.type = "button";
+        btnClaimQr.id = "btn-claim-map-qr";
+        btnClaimQr.className = "btn btn-sm btn-primary";
+        btnClaimQr.textContent = "提交绑定二维码 JSON";
+        btnClaimQr.addEventListener("click", () => claimMapBinding(qrInput.value));
+        claimRow.appendChild(btnClaimQr);
+        el.brandExtraControls.appendChild(claimRow);
+
+        const claimData = state.mapClaimResult || (mb && mb.pairing_code ? mb : null);
+        const pairingCode = claimData ? String(claimData.pairing_code || (claimData.session && claimData.session.pairing_code) || "").trim() : "";
+        if (pairingCode) {
+          const codeBox = document.createElement("div");
+          codeBox.className = "auth-code-box";
+          codeBox.style.gridColumn = "1 / -1";
+          const codeLbl = document.createElement("span");
+          codeLbl.className = "muted-note";
+          codeLbl.textContent = "6 位绑定配对码 (pairing_code):";
+          const codeVal = document.createElement("span");
+          codeVal.id = "openbmb-pairing-code";
+          codeVal.className = "user-code-big";
+          codeVal.textContent = pairingCode;
+          codeBox.appendChild(codeLbl);
+          codeBox.appendChild(codeVal);
+          el.brandExtraControls.appendChild(codeBox);
+        }
+
+        if (state.mapActionMsg) {
+          const msgEl = document.createElement("div");
+          msgEl.className = "muted-note";
+          msgEl.style.gridColumn = "1 / -1";
+          msgEl.textContent = state.mapActionMsg;
+          el.brandExtraControls.appendChild(msgEl);
+        }
+      } else if (b.id === "opencode") {
+        const lbl = document.createElement("label");
+        lbl.textContent = "OpenCode 模式";
+        const sel = document.createElement("select");
+        for (const [val, text] of [["go", "OpenCode Go"], ["zen", "OpenCode Zen"]]) {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = text;
+          if (state.opencodeMode === val) o.selected = true;
+          sel.appendChild(o);
+        }
+        sel.addEventListener("change", () => {
+          state.opencodeMode = sel.value;
+          applyBrandToEditor(b.id);
+          renderBrandCards();
+        });
+        lbl.appendChild(sel);
+        el.brandExtraControls.appendChild(lbl);
+      } else if (b.id === "zcode") {
+        const lbl = document.createElement("label");
+        lbl.textContent = "ZCode GLM 站点";
+        const sel = document.createElement("select");
+        for (const [val, text] of [["cn", "国内站 CN (open.bigmodel.cn)"], ["intl", "国际站 Intl (api.z.ai)"]]) {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = text;
+          if (state.zcodeRegion === val) o.selected = true;
+          sel.appendChild(o);
+        }
+        sel.addEventListener("change", () => {
+          state.zcodeRegion = sel.value;
+          applyBrandToEditor(b.id);
+          renderBrandCards();
+        });
+        lbl.appendChild(sel);
+        el.brandExtraControls.appendChild(lbl);
+      } else if (b.id === "hermes") {
+        const subLbl = document.createElement("label");
+        subLbl.textContent = "Hermes Sub-Provider";
+        const subSel = document.createElement("select");
+        for (const [val, text] of [
+          ["google-ai-ultra", "google-ai-ultra (官方白名单默认)"],
+          ["openai-codex", "openai-codex"],
+          ["nous", "nous"],
+          ["xai-oauth", "xai-oauth"],
+          ["minimax-oauth", "minimax-oauth"],
+          ["openrouter", "openrouter"],
+          ["gemini", "gemini"],
+          ["zai", "zai"],
+          ["anthropic", "anthropic"],
+        ]) {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = text;
+          if (state.hermesSubProvider === val) o.selected = true;
+          subSel.appendChild(o);
+        }
+        subSel.addEventListener("change", () => {
+          state.hermesSubProvider = subSel.value;
+          applyBrandToEditor("hermes");
+        });
+        subLbl.appendChild(subSel);
+        el.brandExtraControls.appendChild(subLbl);
+
+        const modeLbl = document.createElement("label");
+        modeLbl.textContent = "Hermes 运行模式";
+        const modeSel = document.createElement("select");
+        for (const [val, text] of [
+          ["local_single_turn", "本机 hermes 单轮模式 (低内存)"],
+          ["remote_gateway", "远程 Hermes Gateway"],
+        ]) {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = text;
+          if (state.hermesMode === val) o.selected = true;
+          modeSel.appendChild(o);
+        }
+        modeSel.addEventListener("change", () => {
+          state.hermesMode = modeSel.value;
+          applyBrandToEditor("hermes");
+        });
+        modeLbl.appendChild(modeSel);
+        el.brandExtraControls.appendChild(modeLbl);
+      } else if (b.id === "claude_code") {
+        const note = document.createElement("div");
+        note.className = "muted-note";
+        note.textContent = "可在下方编辑器设置 x-api-key / Bearer 鉴权与 Sonnet / Opus / Haiku 模型别名。";
+        el.brandExtraControls.appendChild(note);
+      }
+    }
+
+    function applyBrandToEditor(brandId) {
+      const b = getBrandMeta(brandId);
+      el.providerSelect.value = b.preset;
+      el.protocolSelect.value = b.protocol;
+      el.authModeSelect.value = b.authMode;
+      el.acctLabel.value = b.name;
+
+      let baseUrl = b.baseUrl;
+      let model = b.model;
+      if (b.id === "openbmb") {
+        el.authModeSelect.value = state.openbmbAuthMode;
+        model = state.openbmbModel || b.model;
+      } else if (b.id === "opencode") {
+        baseUrl = state.opencodeMode === "go" ? "https://opencode.ai/zen/go/v1" : "https://opencode.ai/zen/v1";
+      } else if (b.id === "zcode") {
+        const isAnthropic = el.protocolSelect.value === "anthropic";
+        if (state.zcodeRegion === "intl") {
+          baseUrl = isAnthropic ? "https://api.z.ai/api/anthropic" : "https://api.z.ai/api/coding/paas/v4";
+        } else {
+          baseUrl = isAnthropic ? "https://open.bigmodel.cn/api/anthropic" : "https://open.bigmodel.cn/api/coding/paas/v4";
+        }
+      } else if (b.id === "hermes") {
+        model = state.hermesMode === "remote_gateway" ? (state.hermesSubProvider || "google-ai-ultra") : b.model;
+        el.protocolSelect.value = state.hermesMode === "remote_gateway" ? "openai_chat" : "cli";
+        baseUrl = state.hermesMode === "remote_gateway" ? "http://127.0.0.1:8642/v1" : "";
+      } else if (b.id === "claude_code") {
+        el.authModeSelect.value = el.claudeHeaderMode.value === "bearer" ? "bearer" : "api_key";
+      }
+
+      el.providerBaseUrl.value = baseUrl;
+      el.providerModel.value = model;
+      el.claudeAliasFields.hidden = b.id !== "claude_code" && el.protocolSelect.value !== "anthropic";
+      updateProviderHints(b.preset, false, "");
+    }
+
+    function selectBrand(brandId, syncEditor) {
+      state.selectedBrand = brandId;
+      renderBrandCards();
+      renderSelectedBrandDetails();
+      if (brandId === "openbmb") {
+        refreshMapBinding();
+      }
+      if (syncEditor) {
+        state.providerDirty = true;
+        applyBrandToEditor(brandId);
+      }
+    }
+
+    async function refreshMapBinding() {
+      state.mapBindingLoading = true;
+      if (state.selectedBrand === "openbmb") renderSelectedBrandDetails();
+      try {
+        const res = await fetch("/api/v1/auth/map-binding");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          state.mapBinding = null;
+          state.mapBindingError = data.error || `查询失败 (${res.status})`;
+        } else {
+          state.mapBinding = data;
+          state.mapBindingError = "";
+        }
+      } catch (err) {
+        state.mapBinding = null;
+        state.mapBindingError = String(err);
+      } finally {
+        state.mapBindingLoading = false;
+        if (state.selectedBrand === "openbmb") renderSelectedBrandDetails();
+      }
+    }
+
+    async function importMapDeviceBinding() {
+      state.mapActionMsg = "正在导入本机设备绑定...";
+      if (state.selectedBrand === "openbmb") renderSelectedBrandDetails();
+      try {
+        const res = await fetch("/api/v1/accounts/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          state.mapActionMsg = data.error || `导入失败 (${res.status})`;
+        } else {
+          const count = data.imported ?? data.count ?? (Array.isArray(data.accounts) ? data.accounts.length : 0);
+          state.mapActionMsg = `设备绑定导入完成 (${count} 条)。`;
+          await refreshAccounts();
+          await refreshProviderConfig(false);
+          await refreshMapBinding();
+        }
+      } catch (err) {
+        state.mapActionMsg = `导入失败: ${err}`;
+      }
+      if (state.selectedBrand === "openbmb") renderSelectedBrandDetails();
+    }
+
+    async function claimMapBinding(rawInput) {
+      const trimmed = String(rawInput || "").trim();
+      if (!trimmed) {
+        state.mapActionMsg = "请输入绑定二维码 JSON。";
+        if (state.selectedBrand === "openbmb") renderSelectedBrandDetails();
+        return;
+      }
+      let payload;
+      try {
+        const parsed = JSON.parse(trimmed);
+        payload = (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : { qr_json: trimmed };
+      } catch (_e) {
+        payload = { qr_json: trimmed };
+      }
+      state.mapActionMsg = "正在提交绑定二维码 JSON...";
+      if (state.selectedBrand === "openbmb") renderSelectedBrandDetails();
+      try {
+        const res = await fetch("/api/v1/auth/map-binding/claim", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          state.mapActionMsg = data.error || data.message || `提交失败 (${res.status})`;
+        } else {
+          state.mapClaimResult = data;
+          const pcode = data.pairing_code || (data.session && data.session.pairing_code) || "";
+          state.mapActionMsg = pcode ? `绑定请求已提交，配对码: ${pcode}` : "绑定请求已提交。";
+          await refreshMapBinding();
+          await refreshAccounts();
+          await refreshProviderConfig(false);
+        }
+      } catch (err) {
+        state.mapActionMsg = `提交失败: ${err}`;
+      }
+      if (state.selectedBrand === "openbmb") renderSelectedBrandDetails();
+    }
+
+    el.btnFillBrandRoute.addEventListener("click", () => {
+      applyBrandToEditor(state.selectedBrand);
+      el.routerSaveMsg.textContent = `已将 ${getBrandMeta(state.selectedBrand).name} 默认路由填入编辑器。`;
+    });
+
+    function isSafeHttpsUrl(rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        return u.protocol === "https:" && Boolean(u.host);
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function updateAuthCountdown() {
+      const s = state.authSession;
+      if (!s) {
+        el.authSessionCountdown.textContent = "--:--";
+        return;
+      }
+      let remSec = null;
+      if (typeof s.remaining_sec === "number" && Number.isFinite(s.remaining_sec)) {
+        remSec = Math.max(0, Math.floor(s.remaining_sec));
+        if (typeof s._fetchedAt === "number") {
+          remSec = Math.max(0, remSec - Math.floor((Date.now() - s._fetchedAt) / 1000));
+        }
+      } else if (s.expires_at) {
+        const expMs = typeof s.expires_at === "number"
+          ? (s.expires_at < 1e12 ? s.expires_at * 1000 : s.expires_at)
+          : Date.parse(s.expires_at);
+        if (Number.isFinite(expMs)) {
+          remSec = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+        }
+      }
+      if (remSec === null) {
+        el.authSessionCountdown.textContent = "--:--";
+        return;
+      }
+      const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+      const ss = String(remSec % 60).padStart(2, "0");
+      el.authSessionCountdown.textContent = `${mm}:${ss}`;
+    }
+
+    function applyAuthSessionUI(payload) {
+      const session = (payload && typeof payload === "object" && payload.session && typeof payload.session === "object")
+        ? { ...payload.session, _fetchedAt: Date.now() }
+        : (payload && typeof payload === "object" && payload.id ? { ...payload, _fetchedAt: Date.now() } : null);
+      state.authSession = session;
+
+      const status = String((session && (session.state || session.status)) || (payload && payload.state) || "idle");
+      el.authSessionState.textContent = status;
+      el.authSessionState.className = "badge " + (
+        status === "succeeded" || status === "authorized" || status === "completed" ? "ok"
+          : (status === "failed" || status === "expired" || status === "cancelled" ? "bad"
+            : (status === "idle" ? "" : "warn"))
+      );
+
+      const sid = session && session.id ? String(session.id) : "";
+      el.authSessionId.textContent = sid ? `会话: ${sid}` : "无活动会话";
+
+      const userCode = String((session && session.user_code) || (payload && payload.user_code) || "").trim();
+      el.authUserCode.textContent = userCode || "---- ----";
+      el.btnCopyUserCode.disabled = !userCode;
+
+      const verifyUrl = String((session && (session.verification_url || session.verification_uri)) || (payload && payload.verification_url) || "").trim();
+      if (verifyUrl && isSafeHttpsUrl(verifyUrl)) {
+        el.authVerifyLink.href = verifyUrl;
+        el.authVerifyLink.classList.remove("disabled");
+      } else {
+        el.authVerifyLink.href = "#";
+        el.authVerifyLink.classList.add("disabled");
+      }
+
+      if (sid) {
+        const shortPath = `/auth/go/${encodeURIComponent(sid)}`;
+        el.authShortLinkText.textContent = window.location.origin + shortPath;
+        el.authShortLinkText.hidden = false;
+        el.btnCopyShortLink.disabled = false;
+      } else {
+        el.authShortLinkText.textContent = "";
+        el.authShortLinkText.hidden = true;
+        el.btnCopyShortLink.disabled = true;
+      }
+
+      const hint = String((session && (session.prompt_hint || session.message || session.error)) || (payload && (payload.message || payload.error)) || "").trim();
+      el.authSessionMessage.textContent = hint;
+      if (session && session.prompt_hint && !el.authCodeInput.value) {
+        el.authCodeInput.placeholder = session.prompt_hint;
+      }
+      updateAuthCountdown();
+
+      const activeStates = new Set([
+        "starting", "awaiting_user", "awaiting_code", "polling",
+        "pending", "waiting_code", "waiting_callback", "started",
+      ]);
+      if (activeStates.has(status)) {
+        startAuthPoll();
+      } else {
+        stopAuthPoll();
+      }
+    }
+
+    function startAuthPoll() {
+      if (state.authPollTimer === null) {
+        state.authPollTimer = setInterval(refreshAuthStatus, 2000);
+      }
+      if (state.authTickTimer === null) {
+        state.authTickTimer = setInterval(updateAuthCountdown, 1000);
+      }
+    }
+
+    function stopAuthPoll() {
+      if (state.authPollTimer !== null) {
+        clearInterval(state.authPollTimer);
+        state.authPollTimer = null;
+      }
+      if (state.authTickTimer !== null) {
+        clearInterval(state.authTickTimer);
+        state.authTickTimer = null;
+      }
+    }
+
+    async function refreshAuthStatus() {
+      try {
+        const res = await fetch("/api/v1/auth/status");
+        if (!res.ok) return;
+        const data = await res.json();
+        applyAuthSessionUI(data);
+      } catch (_err) {}
+    }
+
+    el.btnCopyUserCode.addEventListener("click", async () => {
+      const code = el.authUserCode.textContent.trim();
+      if (!code || code === "---- ----") return;
+      const ok = await copyText(code);
+      el.btnCopyUserCode.textContent = ok ? "已复制" : "复制失败";
+      setTimeout(() => { el.btnCopyUserCode.textContent = "复制设备码"; }, 1500);
+    });
+
+    el.btnCopyShortLink.addEventListener("click", async () => {
+      const txt = el.authShortLinkText.textContent.trim();
+      if (!txt) return;
+      const ok = await copyText(txt);
+      el.btnCopyShortLink.textContent = ok ? "已复制" : "复制失败";
+      setTimeout(() => { el.btnCopyShortLink.textContent = "复制短链"; }, 1500);
+    });
+
+    el.btnStartAuth.addEventListener("click", async () => {
+      const b = getBrandMeta(state.selectedBrand);
+      const body = {
+        provider: b.id,
+        brand: b.id,
+        account_name: el.acctLabel.value.trim() || b.name,
+        protocol: el.protocolSelect.value || b.protocol,
+        auth_mode: el.authModeSelect.value || b.authMode,
+        base_url: el.providerBaseUrl.value.trim() || b.baseUrl,
+        model: el.providerModel.value.trim() || b.model,
+      };
+      if (b.id === "opencode") body.opencode_mode = state.opencodeMode;
+      if (b.id === "zcode") body.region = state.zcodeRegion;
+      if (b.id === "hermes") {
+        body.sub_provider = state.hermesSubProvider;
+        body.execution_mode = state.hermesMode;
+      }
+
+      el.btnStartAuth.disabled = true;
+      el.authSessionMessage.textContent = "正在发起认证会话...";
+      try {
+        const res = await fetch("/api/v1/auth/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.authSessionMessage.textContent = data.error || data.message || `发起失败 (${res.status})`;
+          return;
+        }
+        applyAuthSessionUI(data);
+        await refreshAuthStatus();
+      } catch (err) {
+        el.authSessionMessage.textContent = `发起失败: ${err}`;
+      } finally {
+        el.btnStartAuth.disabled = false;
+      }
+    });
+
+    el.btnSubmitAuthCode.addEventListener("click", async () => {
+      const code = el.authCodeInput.value.trim();
+      if (!code) {
+        el.authSessionMessage.textContent = "请输入验证码、回调 URL、PAT 或 API Key。";
+        return;
+      }
+      el.btnSubmitAuthCode.disabled = true;
+      try {
+        const body = {
+          code,
+          brand: state.selectedBrand,
+          session_id: (state.authSession && state.authSession.id) ? state.authSession.id : "",
+        };
+        const res = await fetch("/api/v1/auth/code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.authSessionMessage.textContent = data.error || data.message || `提交失败 (${res.status})`;
+          return;
+        }
+        el.authCodeInput.value = "";
+        applyAuthSessionUI(data);
+        await refreshAccounts();
+        await refreshProviderConfig(false);
+      } catch (err) {
+        el.authSessionMessage.textContent = `提交失败: ${err}`;
+      } finally {
+        el.btnSubmitAuthCode.disabled = false;
+      }
+    });
+
+    el.btnCancelAuth.addEventListener("click", async () => {
+      el.btnCancelAuth.disabled = true;
+      try {
+        const sid = (state.authSession && state.authSession.id) ? state.authSession.id : "";
+        const res = await fetch("/api/v1/auth/cancel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sid }),
+        });
+        const data = await res.json().catch(() => ({}));
+        applyAuthSessionUI(data);
+      } catch (_err) {} finally {
+        el.btnCancelAuth.disabled = false;
+      }
+    });
+
+    function renderAccountsList() {
+      el.accountsList.innerHTML = "";
+      if (!Array.isArray(state.accounts) || state.accounts.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "muted-note";
+        empty.textContent = "暂无已保存账号，可点击上方登录授权、扫描导入本机配置或使用右侧编辑器新增。";
+        el.accountsList.appendChild(empty);
+        return;
+      }
+      for (const acct of state.accounts) {
+        const id = String(acct.id || acct.account_id || "");
+        const isActive = Boolean(acct.active || (state.activeAccountId && id === state.activeAccountId));
+        const brandLabel = String(acct.brand || acct.provider || "");
+        const item = document.createElement("div");
+        item.className = "acct-item" + (isActive ? " active" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "acct-meta";
+
+        const titleRow = document.createElement("div");
+        titleRow.className = "row";
+        const labelEl = document.createElement("strong");
+        labelEl.textContent = acct.account_name || acct.label || acct.name || brandLabel || id;
+        titleRow.appendChild(labelEl);
+
+        if (isActive) {
+          const actBadge = document.createElement("span");
+          actBadge.className = "badge ok";
+          actBadge.textContent = "当前启用";
+          titleRow.appendChild(actBadge);
+        }
+        if (brandLabel) {
+          const brandBadge = document.createElement("span");
+          brandBadge.className = "badge info";
+          brandBadge.textContent = brandLabel;
+          titleRow.appendChild(brandBadge);
+        }
+        meta.appendChild(titleRow);
+
+        const hint = acct.secret_hint || acct.api_key_hint || acct.token_hint || (acct.has_secret ? "已配置密钥" : "无密钥摘要");
+        const sub = document.createElement("div");
+        sub.className = "muted-note";
+        sub.textContent = `${acct.protocol || acct.provider || "-"} | ${acct.model || "-"} | ${acct.auth_mode || "-"} | ${hint}`;
+        meta.appendChild(sub);
+        item.appendChild(meta);
+
+        const actions = document.createElement("div");
+        actions.className = "row";
+
+        const acctProvider = String(acct.provider || acct.brand || "").trim().toLowerCase();
+        const acctModels = getModelsForProvider(acctProvider, acct.model);
+        if (id && acctModels.length > 0) {
+          const modelSel = document.createElement("select");
+          modelSel.className = "acct-model-select";
+          modelSel.setAttribute("aria-label", `切换 ${brandLabel || id} 模型`);
+          for (const m of acctModels) {
+            const opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m;
+            if (acct.model === m) opt.selected = true;
+            modelSel.appendChild(opt);
+          }
+          modelSel.addEventListener("change", () => {
+            if (modelSel.value && modelSel.value !== acct.model) {
+              switchAccountModel(id, modelSel.value);
+            }
+          });
+          actions.appendChild(modelSel);
+        }
+
+        const btnCustomModel = document.createElement("button");
+        btnCustomModel.type = "button";
+        btnCustomModel.className = "btn btn-sm";
+        btnCustomModel.textContent = "切模型";
+        btnCustomModel.disabled = !id;
+        btnCustomModel.addEventListener("click", () => {
+          const entered = window.prompt("输入目标模型名称", String(acct.model || ""));
+          if (entered !== null && entered.trim()) {
+            switchAccountModel(id, entered.trim());
+          }
+        });
+        actions.appendChild(btnCustomModel);
+
+        const btnActivate = document.createElement("button");
+        btnActivate.type = "button";
+        btnActivate.className = "btn btn-sm btn-primary";
+        btnActivate.textContent = "切换启用";
+        btnActivate.disabled = isActive || !id;
+        btnActivate.addEventListener("click", () => activateAccount(id));
+        actions.appendChild(btnActivate);
+
+        const btnLogout = document.createElement("button");
+        btnLogout.type = "button";
+        btnLogout.className = "btn btn-sm";
+        btnLogout.textContent = "登出";
+        btnLogout.addEventListener("click", () => logoutAccount(id, brandLabel));
+        actions.appendChild(btnLogout);
+
+        const btnDelete = document.createElement("button");
+        btnDelete.type = "button";
+        btnDelete.className = "btn btn-sm btn-danger";
+        btnDelete.textContent = "删除";
+        btnDelete.disabled = !id;
+        btnDelete.addEventListener("click", () => deleteAccount(id));
+        actions.appendChild(btnDelete);
+
+        item.appendChild(actions);
+        el.accountsList.appendChild(item);
+      }
+    }
+
+    async function refreshAccounts() {
+      try {
+        const res = await fetch("/api/v1/accounts");
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = Array.isArray(data) ? data : (data.accounts || data.items || []);
+        state.accounts = items;
+        state.activeAccountId = typeof data.active_id === "string" ? data.active_id : "";
+        if (data.presets) {
+          storeProviderPresets(data.presets);
+        }
+        if (data.detected_clis && !Array.isArray(data.detected_clis) && typeof data.detected_clis === "object") {
+          const readyClis = Object.entries(data.detected_clis).filter(([, p]) => Boolean(p)).map(([k]) => k);
+          if (readyClis.length > 0) {
+            el.providerCliHint.textContent = `已检测到本机 CLI: ${readyClis.join(", ")}`;
+          }
+        }
+        renderAccountsList();
+        renderBrandCards();
+        if (state.selectedBrand === "openbmb") {
+          renderSelectedBrandDetails();
+        }
+      } catch (_err) {}
+    }
+
+    async function switchAccountModel(accountId, modelName) {
+      const nextModel = String(modelName || "").trim();
+      if (!accountId || !nextModel) return;
+      el.accountsImportMsg.textContent = `正在切换模型为 ${nextModel}...`;
+      try {
+        const res = await fetch(`/api/v1/accounts/${encodeURIComponent(accountId)}/model`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: nextModel }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.accountsImportMsg.textContent = data.error || `切换模型失败 (${res.status})`;
+          await refreshAccounts();
+          return;
+        }
+        el.accountsImportMsg.textContent = `已切换模型为 ${nextModel}`;
+        if (data.status && typeof data.status === "object") {
+          applyProviderStatusUI(data.status, true);
+        }
+        await refreshAccounts();
+        await refreshProviderConfig(true);
+        await refreshStatus();
+      } catch (err) {
+        el.accountsImportMsg.textContent = `切换模型失败: ${err}`;
+      }
+    }
+
+    async function activateAccount(accountId) {
+      const res = await fetch(`/api/v1/accounts/${encodeURIComponent(accountId)}/activate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await res.json().catch(() => ({}));
+      el.accountsImportMsg.textContent = res.ok
+        ? `已切换至账号 ${accountId}`
+        : (data.error || `切换失败 (${res.status})`);
+      await refreshAccounts();
+      await refreshProviderConfig(true);
+      await refreshStatus();
+    }
+
+    async function logoutAccount(accountId, brand) {
+      const res = await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account_id: accountId, brand }),
+      });
+      const data = await res.json().catch(() => ({}));
+      el.accountsImportMsg.textContent = res.ok
+        ? `已登出账号 ${accountId || brand}`
+        : (data.error || `登出失败 (${res.status})`);
+      await refreshAccounts();
+      await refreshAuthStatus();
+      await refreshStatus();
+    }
+
+    async function deleteAccount(accountId) {
+      const res = await fetch(`/api/v1/accounts/${encodeURIComponent(accountId)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      el.accountsImportMsg.textContent = res.ok
+        ? `已删除账号 ${accountId}`
+        : (data.error || `删除失败 (${res.status})`);
+      await refreshAccounts();
+      await refreshStatus();
+    }
+
+    el.btnImportAccounts.addEventListener("click", async () => {
+      el.btnImportAccounts.disabled = true;
+      el.accountsImportMsg.textContent = "正在扫描本机 CLI 与配置目录...";
+      try {
+        const res = await fetch("/api/v1/accounts/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.accountsImportMsg.textContent = data.error || `扫描导入失败 (${res.status})`;
+          return;
+        }
+        const count = data.imported ?? data.count ?? (Array.isArray(data.accounts) ? data.accounts.length : 0);
+        el.accountsImportMsg.textContent = `扫描完成，导入/更新 ${count} 个本机配置。`;
+        await refreshAccounts();
+      } catch (err) {
+        el.accountsImportMsg.textContent = `扫描导入失败: ${err}`;
+      } finally {
+        el.btnImportAccounts.disabled = false;
+      }
+    });
+
+    function parseExtraHeaders(rawText) {
+      const text = rawText.trim();
+      if (!text) return {};
+      if (text.startsWith("{")) {
+        const obj = JSON.parse(text);
+        if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+          throw new Error("Extra Headers JSON 必须是键值对对象");
+        }
+        return obj;
+      }
+      const headers = {};
+      for (const line of text.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const idx = trimmed.indexOf(":");
+        if (idx <= 0) throw new Error(`无效 Header 行: ${trimmed}`);
+        headers[trimmed.slice(0, idx).trim()] = trimmed.slice(idx + 1).trim();
+      }
+      return headers;
+    }
+
+    function buildAccountPayload(activate) {
+      const extraHeaders = parseExtraHeaders(el.routerExtraHeaders.value);
+      const b = getBrandMeta(state.selectedBrand);
+      const acctName = el.acctLabel.value.trim() || b.name;
+      const payload = {
+        name: acctName,
+        brand: b.id,
+        provider: el.providerSelect.value || b.id,
+        label: acctName,
+        account_name: acctName,
+        protocol: el.protocolSelect.value,
+        auth_mode: el.authModeSelect.value,
+        base_url: el.providerBaseUrl.value.trim(),
+        model: el.providerModel.value.trim(),
+        api_key: el.providerApiKey.value.trim(),
+        extra_headers: extraHeaders,
+        activate: Boolean(activate),
+      };
+      if (b.id === "opencode") {
+        payload.opencode_mode = state.opencodeMode;
+        payload.opencode_provider = state.opencodeMode;
+      }
+      if (b.id === "zcode") payload.region = state.zcodeRegion;
+      if (b.id === "hermes") {
+        payload.sub_provider = state.hermesSubProvider;
+        payload.execution_mode = state.hermesMode;
+      }
+      if (b.id === "claude_code" || el.protocolSelect.value === "anthropic") {
+        payload.header_mode = el.claudeHeaderMode.value;
+        payload.model_aliases = {
+          sonnet: el.claudeAliasSonnet.value.trim(),
+          opus: el.claudeAliasOpus.value.trim(),
+          haiku: el.claudeAliasHaiku.value.trim(),
+        };
+      }
+      return payload;
+    }
+
+    el.btnSaveAccount.addEventListener("click", async () => {
+      let payload;
+      try {
+        payload = buildAccountPayload(false);
+      } catch (err) {
+        el.routerSaveMsg.textContent = String(err.message || err);
+        return;
+      }
+      el.btnSaveAccount.disabled = true;
+      try {
+        const res = await fetch("/api/v1/accounts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.routerSaveMsg.textContent = data.error || `保存失败 (${res.status})`;
+          return;
+        }
+        el.routerSaveMsg.textContent = "已保存到账号列表。";
+        if (document.activeElement !== el.providerApiKey) {
+          el.providerApiKey.value = "";
+        }
+        await refreshAccounts();
+      } catch (err) {
+        el.routerSaveMsg.textContent = `保存失败: ${err}`;
+      } finally {
+        el.btnSaveAccount.disabled = false;
+      }
+    });
+
+    function updateProviderHints(provider, hasKey, keyHint) {
+      const p = provider || el.providerSelect.value || "openai";
+      const ph = PROVIDER_PLACEHOLDERS[p] || PROVIDER_PLACEHOLDERS.openai;
+      el.providerBaseUrl.placeholder = ph.base_url;
+      el.providerModel.placeholder = ph.model;
+      el.providerKeyLabel.textContent = "API Key / Token";
+      el.providerApiKey.placeholder = hasKey
+        ? `已配置 (${keyHint || "****"})，留空保留原密钥`
+        : (p === "openbmb" && el.authModeSelect.value === "map_device"
+          ? "设备绑定免密钥模式 (map_device) 可留空"
+          : "输入 API Key / PAT (本机 OAuth CLI 可留空)");
+    }
+
+    function applyProviderStatusUI(data, allowFormOverwrite) {
+      const ready = Boolean(data.ready);
+      el.providerStatusBadge.textContent = ready ? "已就绪" : "未就绪";
+      el.providerStatusBadge.className = "badge " + (ready ? "ok" : "bad");
+      const reason = data.reason ? String(data.reason) : (ready ? `${data.provider || ""} (${data.model || ""})` : "未配置");
+      el.providerReason.textContent = reason;
+
+      if (data.presets) {
+        storeProviderPresets(data.presets);
+      }
+      if (Array.isArray(data.detected_clis)) {
+        if (data.detected_clis.length > 0) {
+          el.providerCliHint.textContent = `已检测到本机 CLI: ${data.detected_clis.join(", ")}`;
+        }
+      } else if (data.detected_clis && typeof data.detected_clis === "object") {
+        const readyClis = Object.entries(data.detected_clis).filter(([, ok]) => Boolean(ok)).map(([name]) => name);
+        if (readyClis.length > 0) {
+          el.providerCliHint.textContent = `已检测到本机 CLI: ${readyClis.join(", ")}`;
+        }
+      }
+
+      const activeAcct = Array.isArray(state.accounts)
+        ? state.accounts.find((a) => {
+            const aid = String(a.id || a.account_id || "");
+            return Boolean(a.active || (data.account_id && aid === data.account_id) || (state.activeAccountId && aid === state.activeAccountId));
+          })
+        : null;
+      const syncProvider = String(data.provider || (activeAcct && (activeAcct.provider || activeAcct.brand)) || "").trim();
+      const syncProtocol = String(data.protocol || (activeAcct && activeAcct.protocol) || "").trim();
+      const syncAuthMode = String(data.auth_mode || (activeAcct && activeAcct.auth_mode) || "").trim();
+      const syncModel = typeof data.model === "string" ? data.model : String((activeAcct && activeAcct.model) || "");
+
+      if (allowFormOverwrite && !isProviderCardFocused()) {
+        if (syncProvider) setSelectValueEnsuringOption(el.providerSelect, syncProvider);
+        if (syncProtocol) setSelectValueEnsuringOption(el.protocolSelect, syncProtocol);
+        if (syncAuthMode) setSelectValueEnsuringOption(el.authModeSelect, syncAuthMode);
+        if (typeof syncModel === "string") el.providerModel.value = syncModel;
+        if (typeof data.base_url === "string") el.providerBaseUrl.value = data.base_url;
+        el.claudeAliasFields.hidden = syncProvider !== "claude_code" && el.protocolSelect.value !== "anthropic";
+        if (syncProvider === "openbmb") {
+          if (syncModel) {
+            state.openbmbModel = syncModel;
+            const openbmbSel = document.getElementById("openbmb-model-select");
+            if (openbmbSel) setSelectValueEnsuringOption(openbmbSel, syncModel);
+          }
+          if (syncAuthMode === "map_device" || syncAuthMode === "api_key") {
+            state.openbmbAuthMode = syncAuthMode;
+            const openbmbAuthSel = document.getElementById("openbmb-auth-mode");
+            if (openbmbAuthSel) openbmbAuthSel.value = syncAuthMode;
+          }
+        }
+        updateProviderHints(syncProvider || data.provider, Boolean(data.has_api_key), data.api_key_hint || "");
+      }
+    }
+
+    async function refreshProviderConfig(forceOverwrite = false) {
+      try {
+        const res = await fetch("/api/v1/config/provider");
+        if (!res.ok) {
+          el.providerStatusBadge.textContent = "未就绪";
+          el.providerStatusBadge.className = "badge bad";
+          el.providerReason.textContent = `Core 不可达 (${res.status})`;
+          return;
+        }
+        const data = await res.json();
+        const canOverwrite = !isProviderCardFocused() && (forceOverwrite || !state.providerDirty);
+        applyProviderStatusUI(data, canOverwrite);
+      } catch (_err) {
+        el.providerStatusBadge.textContent = "未就绪";
+        el.providerStatusBadge.className = "badge bad";
+        el.providerReason.textContent = "无法连接 Core 服务";
+      }
+    }
+
+    el.providerSelect.addEventListener("change", () => {
+      state.providerDirty = true;
+      const p = el.providerSelect.value;
+      const preset = state.providerPresets[p] || PROVIDER_PLACEHOLDERS[p] || {};
+      if (preset.model || preset.default_model) el.providerModel.value = preset.model || preset.default_model;
+      if (preset.base_url || preset.default_base_url) el.providerBaseUrl.value = preset.base_url || preset.default_base_url;
+      if (preset.protocol || preset.default_protocol) {
+        setSelectValueEnsuringOption(el.protocolSelect, preset.protocol || preset.default_protocol);
+      }
+      el.claudeAliasFields.hidden = p !== "claude_code" && el.protocolSelect.value !== "anthropic";
+      updateProviderHints(p, false, "");
+    });
+
+    el.protocolSelect.addEventListener("change", () => {
+      state.providerDirty = true;
+      el.claudeAliasFields.hidden = el.providerSelect.value !== "claude_code" && el.protocolSelect.value !== "anthropic";
+    });
+
+    el.claudeHeaderMode.addEventListener("change", () => {
+      state.claudeHeaderMode = el.claudeHeaderMode.value;
+      el.authModeSelect.value = el.claudeHeaderMode.value === "bearer" ? "bearer" : "api_key";
+    });
+
+    for (const inputEl of [el.providerModel, el.providerBaseUrl, el.providerApiKey, el.acctLabel, el.routerExtraHeaders]) {
+      inputEl.addEventListener("input", () => {
+        state.providerDirty = true;
+      });
+    }
+
+    el.btnSaveProvider.addEventListener("click", async () => {
+      let extraHeaders = {};
+      try {
+        extraHeaders = parseExtraHeaders(el.routerExtraHeaders.value);
+      } catch (err) {
+        el.routerSaveMsg.textContent = String(err.message || err);
+        return;
+      }
+      const provider = el.providerSelect.value;
+      const payload = {
+        provider,
+        protocol: el.protocolSelect.value,
+        auth_mode: el.authModeSelect.value,
+        model: el.providerModel.value.trim(),
+        base_url: el.providerBaseUrl.value.trim(),
+      };
+      const apiKeyVal = el.providerApiKey.value.trim();
+      if (apiKeyVal !== "") {
+        payload.api_key = apiKeyVal;
+      }
+      if (Object.keys(extraHeaders).length > 0) {
+        payload.extra_headers = extraHeaders;
+      }
+      if (provider === "zcode") payload.region = state.zcodeRegion;
+      if (provider === "hermes") payload.sub_provider = state.hermesSubProvider;
+      if (provider === "claude_code" || el.protocolSelect.value === "anthropic") {
+        payload.model_aliases = {
+          sonnet: el.claudeAliasSonnet.value.trim(),
+          opus: el.claudeAliasOpus.value.trim(),
+          haiku: el.claudeAliasHaiku.value.trim(),
+        };
+      }
+      el.btnSaveProvider.disabled = true;
+      try {
+        const res = await fetch("/api/v1/config/provider", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.providerStatusBadge.textContent = "未就绪";
+          el.providerStatusBadge.className = "badge bad";
+          el.providerReason.textContent = data.error || data.reason || `切换失败 (${res.status})`;
+          return;
+        }
+        state.providerDirty = false;
+        if (document.activeElement !== el.providerApiKey) {
+          el.providerApiKey.value = "";
+        }
+        applyProviderStatusUI(data, true);
+        el.routerSaveMsg.textContent = "已保存并切换当前模型路由。";
+        await refreshAccounts();
+        await refreshProviderConfig(true);
+        await refreshStatus();
+      } catch (err) {
+        el.providerStatusBadge.textContent = "未就绪";
+        el.providerStatusBadge.className = "badge bad";
+        el.providerReason.textContent = `保存失败: ${err}`;
+      } finally {
+        el.btnSaveProvider.disabled = false;
+      }
+    });
+
+    function applyVoiceConfigUI(data, forceOverwrite = false) {
+      if (!data || typeof data !== "object") return;
+      const activeAsr = data.active_asr || data.asr_provider || "--";
+      const activeTts = data.active_tts || data.tts_provider || "--";
+      el.voiceConfigBadge.textContent = `语音: ${activeAsr} / ${activeTts}`;
+      el.voiceConfigBadge.className = "badge ok";
+      el.btnVoiceUseOpenbmb.disabled = !data.has_openbmb_key;
+      el.btnVoiceUseOpenbmb.title = data.has_openbmb_key
+        ? "使用已保存的个人 OpenBMB API Key 配置 VoxCPM2"
+        : "未检测到个人 OpenBMB 账号 API Key";
+
+      const focused = el.voiceConfigCard && el.voiceConfigCard.contains(document.activeElement);
+      if (forceOverwrite || !focused) {
+        if (data.asr_provider) el.voiceAsrProvider.value = data.asr_provider;
+        if (data.tts_provider) el.voiceTtsProvider.value = data.tts_provider;
+        if (data.trigger) el.voiceTrigger.value = data.trigger;
+        if (typeof data.asr_base_url === "string") el.voiceAsrBaseUrl.value = data.asr_base_url;
+        if (typeof data.asr_model === "string") el.voiceAsrModel.value = data.asr_model;
+        if (typeof data.tts_base_url === "string") el.voiceTtsBaseUrl.value = data.tts_base_url;
+        if (typeof data.tts_model === "string") el.voiceTtsModel.value = data.tts_model;
+        if (typeof data.tts_voice === "string") el.voiceTtsVoice.value = data.tts_voice;
+      }
+      el.voiceAsrApiKey.placeholder = data.has_asr_key
+        ? `已配置 (${data.asr_key_hint || "****"})，留空保留原密钥`
+        : "输入 ASR API Key (SenseVoice NPU 无需填写)";
+      el.voiceTtsApiKey.placeholder = data.has_tts_key
+        ? `已配置 (${data.tts_key_hint || "****"})，留空保留原密钥`
+        : "输入 TTS API Key (MeloTTS NPU 无需填写)";
+    }
+
+    async function loadVoiceConfig() {
+      try {
+        const res = await fetch("/api/v1/config/voice");
+        if (!res.ok) return;
+        const data = await res.json();
+        applyVoiceConfigUI(data, false);
+      } catch (_err) {}
+    }
+
+    const OPENAI_DEFAULT_VOICES = new Set([
+      "", "alloy", "echo", "fable", "onyx", "nova", "shimmer", "ash", "coral", "sage",
+    ]);
+
+    function syncVoiceDefaultForProvider(ttsProvider) {
+      const curVoice = el.voiceTtsVoice.value.trim().toLowerCase();
+      if (ttsProvider === "openbmb_voxcpm") {
+        if (OPENAI_DEFAULT_VOICES.has(curVoice)) {
+          el.voiceTtsVoice.value = "default";
+        }
+        if (!el.voiceTtsBaseUrl.value.trim()) {
+          el.voiceTtsBaseUrl.value = "https://api.modelbest.cn/v1";
+        }
+        if (!el.voiceTtsModel.value.trim() || el.voiceTtsModel.value.trim() === "tts-1") {
+          el.voiceTtsModel.value = "VoxCPM2";
+        }
+      } else if (ttsProvider === "openai") {
+        if (curVoice === "" || curVoice === "default") {
+          el.voiceTtsVoice.value = "alloy";
+        }
+      }
+    }
+
+    el.voiceTtsProvider.addEventListener("change", () => {
+      syncVoiceDefaultForProvider(el.voiceTtsProvider.value);
+    });
+
+    async function saveVoiceConfig(useOpenbmbKey = false) {
+      if (useOpenbmbKey) {
+        syncVoiceDefaultForProvider("openbmb_voxcpm");
+      } else {
+        syncVoiceDefaultForProvider(el.voiceTtsProvider.value);
+      }
+      const payload = {
+        asr_provider: el.voiceAsrProvider.value,
+        tts_provider: useOpenbmbKey ? "openbmb_voxcpm" : el.voiceTtsProvider.value,
+        trigger: el.voiceTrigger.value,
+        asr_base_url: el.voiceAsrBaseUrl.value.trim(),
+        asr_model: el.voiceAsrModel.value.trim(),
+        tts_base_url: el.voiceTtsBaseUrl.value.trim(),
+        tts_model: el.voiceTtsModel.value.trim(),
+        tts_voice: el.voiceTtsVoice.value.trim(),
+        use_openbmb_key: Boolean(useOpenbmbKey),
+      };
+      const asrKey = el.voiceAsrApiKey.value.trim();
+      const ttsKey = el.voiceTtsApiKey.value.trim();
+      if (asrKey) payload.asr_api_key = asrKey;
+      if (ttsKey) payload.tts_api_key = ttsKey;
+
+      el.btnSaveVoice.disabled = true;
+      el.btnVoiceUseOpenbmb.disabled = true;
+      el.voiceConfigStatus.textContent = "正在保存并热切换语音引擎...";
+      try {
+        const res = await fetch("/api/v1/config/voice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.voiceConfigStatus.textContent = data.error || `保存语音配置失败 (${res.status})`;
+          return;
+        }
+        el.voiceAsrApiKey.value = "";
+        el.voiceTtsApiKey.value = "";
+        applyVoiceConfigUI(data, true);
+        el.voiceConfigStatus.textContent = `语音引擎已生效: ${data.active_asr || data.asr_provider} / ${data.active_tts || data.tts_provider}`;
+        await refreshStatus();
+      } catch (err) {
+        el.voiceConfigStatus.textContent = `保存语音配置失败: ${err}`;
+      } finally {
+        el.btnSaveVoice.disabled = false;
+        await loadVoiceConfig();
+      }
+    }
+
+    el.btnSaveVoice.addEventListener("click", () => saveVoiceConfig(false));
+    el.btnVoiceUseOpenbmb.addEventListener("click", () => saveVoiceConfig(true));
+
+    async function refreshProxyConfig() {
+      try {
+        const res = await fetch("/api/v1/config/proxy");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (el.proxyCard && !el.proxyCard.contains(document.activeElement)) {
+          const urlVal = data.proxy_url || data.url || data.https_proxy || data.http_proxy || "";
+          el.proxyEnabled.checked = Boolean(data.enabled ?? Boolean(urlVal));
+          el.proxyUrl.value = urlVal;
+          el.proxyNoProxy.value = data.no_proxy || "";
+        }
+      } catch (_err) {}
+    }
+
+    el.btnSaveProxy.addEventListener("click", async () => {
+      el.btnSaveProxy.disabled = true;
+      try {
+        const url = el.proxyEnabled.checked ? el.proxyUrl.value.trim() : "";
+        const res = await fetch("/api/v1/config/proxy", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            enabled: el.proxyEnabled.checked,
+            proxy_url: url,
+            url,
+            http_proxy: url,
+            https_proxy: url,
+            no_proxy: el.proxyNoProxy.value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        el.proxyStatusMsg.textContent = res.ok
+          ? "代理配置已保存。"
+          : (data.error || `保存代理失败 (${res.status})`);
+      } catch (err) {
+        el.proxyStatusMsg.textContent = `保存代理失败: ${err}`;
+      } finally {
+        el.btnSaveProxy.disabled = false;
+      }
+    });
+
+    el.btnNetworkCheck.addEventListener("click", async () => {
+      el.btnNetworkCheck.disabled = true;
+      el.proxyStatusMsg.textContent = "正在检测官方认证与 API 端点连通性...";
+      try {
+        const res = await fetch("/api/v1/auth/network-check");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.proxyStatusMsg.textContent = data.error || `检测失败 (${res.status})`;
+          return;
+        }
+        const rows = Array.isArray(data) ? data : (data.targets || data.checks || data.results || []);
+        el.networkCheckTbody.innerHTML = "";
+        for (const r of rows) {
+          const reachable = Boolean(r.reachable ?? r.ok);
+          const tr = document.createElement("tr");
+          const tdName = document.createElement("td");
+          tdName.textContent = r.name || r.target || r.url || "-";
+          const tdOk = document.createElement("td");
+          tdOk.textContent = reachable ? "可达" : "失败";
+          tdOk.style.color = reachable ? "var(--accent)" : "var(--danger)";
+          const tdLat = document.createElement("td");
+          tdLat.textContent = r.latency_ms !== undefined ? `${r.latency_ms} ms` : "-";
+          const tdMsg = document.createElement("td");
+          tdMsg.textContent = r.error || r.status_text || (r.status_code ? `HTTP ${r.status_code}` : (reachable ? "OK" : "unreachable"));
+          tr.appendChild(tdName);
+          tr.appendChild(tdOk);
+          tr.appendChild(tdLat);
+          tr.appendChild(tdMsg);
+          el.networkCheckTbody.appendChild(tr);
+        }
+        el.networkCheckWrap.hidden = rows.length === 0;
+        el.proxyStatusMsg.textContent = `检测完成，共 ${rows.length} 项。`;
+      } catch (err) {
+        el.proxyStatusMsg.textContent = `检测失败: ${err}`;
+      } finally {
+        el.btnNetworkCheck.disabled = false;
+      }
+    });
+
+    function focusAuthSectionIfHashed() {
+      if (window.location.hash === "#auth" && el.authSection) {
+        el.authSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.authSection.focus({ preventScroll: true });
+      }
+    }
+    window.addEventListener("hashchange", focusAuthSectionIfHashed);
+
+    renderBrandCards();
+    renderSelectedBrandDetails();
+    renderAccountsList();
+    refreshStatus();
+    refreshProviderConfig(true);
+    refreshAccounts();
+    refreshAuthStatus();
+    loadVoiceConfig();
+    refreshProxyConfig();
+    refreshMapBinding();
+    setInterval(refreshStatus, 4000);
+    setInterval(refreshAuthStatus, 8000);
+    connectEvents();
+    focusAuthSectionIfHashed();
+  </script>
+</body>
+</html>
